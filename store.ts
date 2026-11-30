@@ -1,4 +1,4 @@
-import type { ContributionArea, ContributionKind, ContributionStatus } from './types'
+import type { ContributionArea, ContributionKind, ContributionStatus } from '$lib/contribute/types'
 
 /** A stored proposal (the row, without votes). */
 export type Contribution = {

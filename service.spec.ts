@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
+import { CONTRIBUTION_MAX_LENGTH } from '$lib/contribute/types'
 import { checkProposal, JUDGE_CANDIDATES, listProposals, shareProposal, updateProposal, voteProposal } from './service'
 import { fixture, judged } from './test-fixtures'
-import { CONTRIBUTION_MAX_LENGTH } from './types'
 
 const owner = { id: 'owner', kind: 'human' as const, canManage: true }
 const agent = { id: 'agent-1', kind: 'agent' as const, canManage: true }

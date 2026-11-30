@@ -1,0 +1,9 @@
+import type { RequestHandler } from '$lib/module-kit/types'
+import { contributeRoute, readJson } from '../../../../../http'
+import { voteProposal } from '../../../../../service'
+
+/** { direction: -1 | 0 | 1 } → { proposal }. */
+export const POST: RequestHandler = ({ locals, params, request }) =>
+  contributeRoute(locals.user, async (userId, d) => ({
+    proposal: await voteProposal(d, userId, params.id, (await readJson(request)).direction),
+  }))

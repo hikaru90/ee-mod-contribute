@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { HUB_CONTRIBUTION_KEYS } from './contract'
+import { HUB_CONTRIBUTION_KEYS } from '$lib/contribute/contract'
 import { payloadBody, payloadHash, toHubPayload, utcDay, type PayloadSource } from './payload'
 
 const row = (over: Partial<PayloadSource> = {}): PayloadSource => ({

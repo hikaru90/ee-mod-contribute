@@ -1,0 +1,7 @@
+{
+  "id": "contribute",
+  "version": "1.0.0",
+  "coreApi": "^1.0.0",
+  "mounts": [{ "prefix": "/api/contribute", "kind": "api" }],
+  "ports": ["contribute.install-identity"]
+}

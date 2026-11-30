@@ -1,5 +1,5 @@
 import type { InstallKey } from './identity'
-import { signHubRequest } from './contract'
+import { signHubRequest } from '$lib/contribute/contract'
 
 /**
  * Talking to the central board. The hub's origin is CONTRIBUTE_HUB_URL —

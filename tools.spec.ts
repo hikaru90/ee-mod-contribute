@@ -1,6 +1,6 @@
-import type { HubProposalDto } from './hub/types'
-import type { ContributionDto } from './types'
 import { describe, expect, it } from 'vitest'
+import type { HubProposalDto } from '$lib/contribute/hub-types'
+import type { ContributionDto } from '$lib/contribute/types'
 import type { ToolContext } from '$lib/kernel/types'
 import { CONTRIBUTE_TOOL_NAMES } from './manifest'
 import { shareProposal } from './service'
@@ -18,6 +18,8 @@ async function seeded() {
     createContributeTools({
       deps: async () => f.deps,
       actor: async (ctx) => ({ id: ctx.principal.id, kind: ctx.principal.kind === 'human' ? 'human' : 'agent', canManage: ctx.principal.id !== 'ben' }),
+      // Not the central board: no contribute-hub.board port here.
+      hub: async () => null,
     }).map((t) => [t.name, t]),
   )
   return { f, a, b, tools }

@@ -1,4 +1,4 @@
-import type { ContributionArea, ContributionKind } from './types'
+import type { ContributionArea, ContributionKind } from '$lib/contribute/types'
 
 /**
  * The board's ontology: the closed catalog the LLM judge picks kind and area

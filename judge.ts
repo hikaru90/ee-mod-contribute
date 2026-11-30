@@ -1,11 +1,11 @@
 import { z } from 'zod'
 import type { AiTaskId } from '$lib/ai-usage/tasks'
+import { CONTRIBUTION_AREAS, CONTRIBUTION_KINDS, type ContributionArea, type ContributionKind, type ContributionStatus } from '$lib/contribute/types'
 import type { ChatMessage } from '$lib/server/llm/llm-client'
 import { parseLlmJsonPayload } from '$lib/server/memory/llm-json-content'
 import { extractChatContent } from '$lib/server/ontology/llm-json'
 import { AREA_CATALOG, KIND_CATALOG } from './catalog'
 import { ContributeError } from './errors'
-import { CONTRIBUTION_AREAS, CONTRIBUTION_KINDS, type ContributionArea, type ContributionKind, type ContributionStatus } from './types'
 
 /**
  * The one LLM judge a proposal runs (Eigen's board judge, AGENTS.md "LLM +

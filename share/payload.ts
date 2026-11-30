@@ -1,6 +1,6 @@
-import type { ContributionArea, ContributionKind, ContributionStatus } from '../types'
 import { createHash } from 'node:crypto'
-import { HUB_CONTRIBUTION_KEYS, hubContributionV1, type HubContributionV1 } from './contract'
+import { HUB_CONTRIBUTION_KEYS, hubContributionV1, type HubContributionV1 } from '$lib/contribute/contract'
+import type { ContributionArea, ContributionKind, ContributionStatus } from '$lib/contribute/types'
 
 /**
  * The one place a payload for the central board is built

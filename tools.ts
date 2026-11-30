@@ -1,8 +1,13 @@
-import type { HubProposalDto } from './hub/types'
 import { z } from 'zod'
+import {
+  CONTRIBUTION_AREAS,
+  CONTRIBUTION_KINDS,
+  CONTRIBUTION_NOTE_MAX_LENGTH,
+  CONTRIBUTION_STATUSES, OPEN_STATUSES, type ContributionDto, type ContributionStatus } from '$lib/contribute/types'
 import type { ToolContext, ToolDescriptor } from '$lib/kernel/types'
-import { CONTRIBUTE_MODULE_ID } from './manifest'
+import { liveHub, type HubLister } from './context'
 import { ContributeError } from './errors'
+import { CONTRIBUTE_MODULE_ID } from './manifest'
 import {
   getProposal,
   listProposals,
@@ -12,11 +17,6 @@ import {
   type ContributeActor,
   type ContributeDeps,
 } from './service'
-import {
-  CONTRIBUTION_AREAS,
-  CONTRIBUTION_KINDS,
-  CONTRIBUTION_NOTE_MAX_LENGTH,
-  CONTRIBUTION_STATUSES, OPEN_STATUSES, type ContributionDto, type ContributionStatus } from './types'
 
 /**
  * contribute.* kernel tools: how an agent picks up what people proposed
@@ -82,16 +82,6 @@ async function liveActor(ctx: ToolContext): Promise<ContributeActor> {
   if (ctx.principal.kind !== 'human') return { id: ctx.principal.id, kind: 'agent', canManage: true }
   const { isUserAdmin } = await import('$lib/server/auth/user-role')
   return { id: ctx.principal.id, kind: 'human', canManage: await isUserAdmin(ctx.principal.id) }
-}
-
-/** Lists the central board's proposals, or null when this install is not the central board. */
-export type HubLister = (statuses: readonly ContributionStatus[]) => Promise<HubProposalDto[]>
-
-async function liveHub(): Promise<HubLister | null> {
-  const { contributeHubActive, contributeHubDeps } = await import('./hub/live')
-  if (!(await contributeHubActive())) return null
-  const { listHubProposals } = await import('./hub/service')
-  return async (statuses) => listHubProposals(await contributeHubDeps(), statuses)
 }
 
 const viewer = (ctx: ToolContext) => (ctx.principal.kind === 'human' ? ctx.principal.id : null)

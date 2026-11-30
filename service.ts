@@ -1,8 +1,5 @@
 import type { ContributeStore, ContributionWithVotes, Directory } from './store'
 import { randomUUID } from 'node:crypto'
-import type { CoreEventType } from '$lib/kernel/event-catalog'
-import { ContributeError } from './errors'
-import { judgeProposal, type JudgeChat } from './judge'
 import {
   CONTRIBUTION_AREAS,
   CONTRIBUTION_KINDS,
@@ -16,7 +13,10 @@ import {
   type ContributionKind,
   type ContributionStatus,
   type MyVote,
-} from './types'
+} from '$lib/contribute/types'
+import type { CoreEventType } from '$lib/kernel/event-catalog'
+import { ContributeError } from './errors'
+import { judgeProposal, type JudgeChat } from './judge'
 
 /**
  * Contribute core (Eigen's Contribute board for the company): a person

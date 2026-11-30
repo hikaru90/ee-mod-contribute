@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
+import { HUB_CONTRIBUTION_KEYS, verifyHubRequest, type HubContributionV1 } from '$lib/contribute/contract'
 import { shareProposal, voteProposal } from '../service'
 import { fixture } from '../test-fixtures'
-import { HUB_CONTRIBUTION_KEYS, verifyHubRequest, type HubContributionV1 } from './contract'
 import { HUB_NOT_CONFIGURED, type HubConfig, type HubRequest } from './hub'
 import { memoryInstallKeyStore } from './identity'
 import { dontShare, itemView, sentPayload, setSharing, shareStatus, sharingStates, type ShareDeps } from './service'
