@@ -5,6 +5,7 @@ import { liveHub } from '../../context'
 import { canManage } from '../../http'
 import { listProposals } from '../../service'
 import { sharingStates, type ShareItemView } from '../../share/service'
+import { CONTRIBUTE_DEPENDENCY } from '../../ui/board'
 
 /**
  * The contribute.board embed (plan/phase-module-releases.md §11), placed by the core's /contribute
@@ -15,9 +16,13 @@ import { sharingStates, type ShareItemView } from '../../share/service'
  * central board's install (contribute-hub on, port contribute-hub.board), the owner and admins also
  * get "All installs": what every install shared (`hub`; null for everyone else and everywhere else).
  */
-export const load: PageServerLoad = async ({ locals }) => {
+export const load: PageServerLoad = async ({ locals, depends }) => {
   // The host page redirects a signed-out visitor to /login first; this never runs without a person.
   if (!locals.user) throw error(401, 'Sign in to see the Make a wish board.')
+  // The board (and the top-bar composer) invalidate(CONTRIBUTE_DEPENDENCY) after a change: this
+  // registers on the host page's load (loadEmbed runs in it), which reruns and hands the embed the
+  // new board.
+  depends(CONTRIBUTE_DEPENDENCY)
   const { contributeDeps } = await import('../../live')
   const [proposals, manage] = await Promise.all([listProposals(await contributeDeps(), locals.user.id), canManage(locals.user.id)])
   // The owner and admins see each proposal's sharing with the central board.
