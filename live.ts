@@ -14,7 +14,9 @@ let depsPromise: Promise<ContributeDeps> | null = null
 const directory: Directory = {
   async names() {
     const { dbMemberStore } = await import('$lib/server/members/db-store')
-    return new Map((await dbMemberStore.listMembers()).map((m) => [m.id, m.name || m.email]))
+    const { formerMemberNames } = await import('$lib/server/members/former')
+    const [members, former] = await Promise.all([dbMemberStore.listMembers(), formerMemberNames()])
+    return new Map([...former, ...members.map((m): [string, string] => [m.id, m.name || m.email])])
   },
 }
 

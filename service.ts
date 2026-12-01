@@ -15,6 +15,7 @@ import {
   type MyVote,
 } from '$lib/contribute/types'
 import type { CoreEventType } from '$lib/kernel/event-catalog'
+import { formerMemberLabel } from '$lib/members/former-member'
 import { ContributeError } from './errors'
 import { judgeProposal, type JudgeChat } from './judge'
 
@@ -109,7 +110,7 @@ function toDto(row: ContributionWithVotes, names: Map<string, string>, viewerId:
     myVote: viewerId ? (row.votes.get(viewerId) ?? 0) : 0,
     own: viewerId !== null && row.authorId === viewerId,
     authorId: row.authorId,
-    authorName: names.get(row.authorId) ?? 'Former member',
+    authorName: names.get(row.authorId) ?? formerMemberLabel(null),
     note: row.note,
     createdAt: row.createdAt.toISOString(),
     updatedAt: row.updatedAt.toISOString(),
