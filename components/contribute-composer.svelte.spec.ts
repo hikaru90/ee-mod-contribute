@@ -127,7 +127,10 @@ describe('contribute-button.svelte', () => {
     await expect.element(trigger).toHaveTextContent('Wünsch dir was')
     await trigger.click()
     await expect.element(page.getByLabelText('Dein Wunsch')).toBeInTheDocument()
-    await expect.element(page.getByRole('link', { name: 'Zum Board' })).toBeInTheDocument()
+    // Wish 62a04948: "See all wishes", royal-blue underline.
+    const all = page.getByRole('link', { name: 'Alle Wünsche ansehen' })
+    await expect.element(all).toBeInTheDocument()
+    await expect.element(all).toHaveClass(/decoration-\(--tone-blue\)/)
   })
 
   it('a click outside closes the popover but keeps the draft (board bug: text gone after one stray click)', async () => {
