@@ -110,7 +110,7 @@ function toDto(row: ContributionWithVotes, names: Map<string, string>, viewerId:
     myVote: viewerId ? (row.votes.get(viewerId) ?? 0) : 0,
     own: viewerId !== null && row.authorId === viewerId,
     authorId: row.authorId,
-    authorName: names.get(row.authorId) ?? formerMemberLabel(null),
+    authorName: names.get(row.authorId) ?? formerMemberLabel(),
     note: row.note,
     createdAt: row.createdAt.toISOString(),
     updatedAt: row.updatedAt.toISOString(),
