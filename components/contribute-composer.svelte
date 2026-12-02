@@ -143,7 +143,7 @@
       <div class="flex items-center gap-4 pt-1">
         <a
           href={boardHref}
-          class="text-xs font-medium text-primary hover:underline"
+          class="text-xs font-medium text-primary underline decoration-(--tone-blue) decoration-2 underline-offset-4"
           onclick={() => onnavigate?.()}>{m.wish_composer_see_board()}</a
         >
         <button
@@ -226,7 +226,7 @@
       {#if !voiceActive}
         <a
           href={boardHref}
-          class="text-xs text-foreground/60 hover:text-foreground"
+          class="text-xs text-foreground/60 underline decoration-(--tone-blue) decoration-2 underline-offset-4 hover:text-foreground"
           onclick={() => onnavigate?.()}>{m.wish_composer_see_board()}</a
         >
       {/if}
