@@ -28,7 +28,7 @@ describe('share-settings-card.svelte', () => {
     await expect.element(page.getByText('Share wishes with the eigenEnterprise makers')).toBeInTheDocument()
     await expect.element(page.getByTestId('share-enabled')).toHaveTextContent('On')
     const fields = page.getByTestId('share-fields').element().querySelectorAll('li')
-    expect([...fields].map((li) => li.textContent?.trim())).toEqual(Object.values(SHARED_FIELDS))
+    expect([...fields].map((li) => li.textContent?.trim())).toEqual(Object.values(SHARED_FIELDS).map((line) => line()))
     await expect.element(page.getByText('Who proposed or voted, names, emails')).toBeInTheDocument()
     await expect.element(page.getByTestId('share-counts')).toHaveTextContent('2 wishes waiting · 5 shared')
     expect(page.getByTestId('share-not-configured').elements()).toHaveLength(0)

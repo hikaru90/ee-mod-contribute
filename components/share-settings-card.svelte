@@ -5,6 +5,7 @@
   import ErrorNotice from '$lib/components/error-notice.svelte'
   import { Button } from '$lib/components/ui/button'
   import type { AgentReport } from '$lib/errors/agent-report'
+  import { m } from '$lib/paraglide/messages.js'
   import { NEVER_SHARED, SHARED_FIELDS } from '../ui/share-fields'
 
   /**
@@ -25,41 +26,38 @@
   let busy = $state(false)
   const dateFmt = new Intl.DateTimeFormat(undefined, { dateStyle: 'medium', timeStyle: 'short' })
   const when = (iso: string) => dateFmt.format(new Date(iso))
-  const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`
 </script>
 
 <section class="space-y-4 rounded-lg border border-border p-4" data-testid="share-settings">
   <div class="flex items-start justify-between gap-3">
     <div>
-      <h3 class="text-sm font-medium">Share wishes with the eigenEnterprise makers</h3>
-      <p class="mt-0.5 text-xs text-foreground/60">
-        Each new wish on the Make a wish board is also sent, without names, to the central board
-        the makers read, so they see what every company asks for. Your own board stays as it is.
-      </p>
+      <h3 class="text-sm font-medium">{m.contribute_share_heading()}</h3>
+      <p class="mt-0.5 text-xs text-foreground/60">{m.contribute_share_intro()}</p>
     </div>
     <span
       class="shrink-0 rounded-full px-2 py-0.5 text-[13px] font-medium {status.enabled
         ? 'bg-primary/10 text-primary'
         : 'bg-foreground/[0.06] text-foreground/60'}"
-      data-testid="share-enabled">{status.enabled ? 'On' : 'Off'}</span
+      data-testid="share-enabled">{status.enabled ? m.contribute_share_on() : m.contribute_share_off()}</span
     >
   </div>
 
   <div class="grid gap-3 text-xs sm:grid-cols-2">
     <div>
-      <p class="font-medium">What is sent</p>
+      <p class="font-medium">{m.contribute_share_what_sent()}</p>
       <ul class="mt-1 list-disc space-y-0.5 pl-4 text-foreground/70" data-testid="share-fields">
-        {#each Object.values(SHARED_FIELDS) as line (line)}<li>{line}</li>{/each}
+        {#each Object.values(SHARED_FIELDS) as line (line)}<li>{line()}</li>{/each}
       </ul>
     </div>
     <div>
-      <p class="font-medium">Never sent</p>
+      <p class="font-medium">{m.contribute_share_never_sent()}</p>
       <ul class="mt-1 list-disc space-y-0.5 pl-4 text-foreground/70">
-        {#each NEVER_SHARED as line (line)}<li>{line}</li>{/each}
+        {#each NEVER_SHARED as line (line)}<li>{line()}</li>{/each}
       </ul>
       <p class="mt-2 text-foreground/60">
-        On the <a class="underline" href={resolve('/contribute')}>Make a wish board</a> you see each wish's
-        sharing, what was sent, and can stop one from being shared.
+        {m.contribute_share_board_before()}
+        <a class="underline" href={resolve('/contribute')}>{m.contribute_share_board_link()}</a>
+        {m.contribute_share_board_after()}
       </p>
     </div>
   </div>
@@ -67,29 +65,32 @@
   <div class="space-y-1 text-xs" role="status" data-testid="share-status">
     {#if status.notConfigured}
       <p class="text-destructive" data-testid="share-not-configured">
-        The central board is not configured on this server, so nothing is sent.
+        {m.contribute_share_not_configured()}
       </p>
     {/if}
     {#if status.revoked}
       <p class="text-destructive" data-testid="share-revoked">
-        The central board refused this install on {when(status.revoked.at)}. Nothing more is sent.
+        {m.contribute_share_revoked({ when: when(status.revoked.at) })}
       </p>
     {/if}
     {#if status.enabled && !status.providerReady}
       <p class="text-destructive" data-testid="share-no-provider">
-        No AI provider is connected, so wishes can't be prepared without names. Connect one under
-        <a class="underline" href={resolve('/settings/llm')}>Settings → AI provider</a>; waiting
-        wishes are shared then.
+        {m.contribute_share_no_provider_before()}
+        <a class="underline" href={resolve('/settings/llm')}>{m.contribute_share_no_provider_link()}</a>{m.contribute_share_no_provider_after()}
       </p>
     {/if}
     <p class="text-foreground/70" data-testid="share-counts">
-      {plural(status.waiting, 'wish', 'wishes')} waiting · {status.sent} shared{#if status.failed > 0}
-        · {status.failed} failed{/if}{#if status.withdrawing > 0}
-        · {status.withdrawing} being withdrawn{/if}
+      {status.waiting === 1
+        ? m.contribute_share_waiting_one({ count: status.waiting })
+        : m.contribute_share_waiting_other({ count: status.waiting })} · {m.contribute_share_sent_count({
+        count: status.sent,
+      })}{#if status.failed > 0}
+        · {m.contribute_share_failed_count({ count: status.failed })}{/if}{#if status.withdrawing > 0}
+        · {m.contribute_share_withdrawing_count({ count: status.withdrawing })}{/if}
     </p>
     {#if status.lastError}
       <p class="text-foreground/70 [overflow-wrap:anywhere]" data-testid="share-last-error">
-        Last problem ({when(status.lastError.at)}): {status.lastError.message}
+        {m.contribute_share_last_problem({ when: when(status.lastError.at), message: status.lastError.message })}
       </p>
     {/if}
   </div>
@@ -116,7 +117,7 @@
           bind:checked={withdraw}
           data-testid="share-withdraw"
         />
-        Also delete everything already sent from the central board
+        {m.contribute_share_withdraw_label()}
       </label>
     {/if}
     <Button
@@ -128,19 +129,19 @@
     >
       {status.enabled
         ? withdraw
-          ? 'Turn off and delete what was sent'
-          : 'Turn sharing off'
-        : 'Turn sharing on'}
+          ? m.contribute_share_turn_off_delete()
+          : m.contribute_share_turn_off()
+        : m.contribute_share_turn_on()}
     </Button>
     {#if result?.error}
       <ErrorNotice
         class="text-xs"
         error={result.error}
         agent={result.agent ?? null}
-        attempted="Turning sharing of Make a wish wishes with the makers on or off"
+        attempted={m.contribute_share_attempted()}
       />
     {:else if result?.ok}
-      <p class="text-xs text-foreground/60" role="status">Saved.</p>
+      <p class="text-xs text-foreground/60" role="status">{m.contribute_share_saved()}</p>
     {/if}
   </form>
 </section>

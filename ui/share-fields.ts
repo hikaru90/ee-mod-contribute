@@ -7,27 +7,27 @@ import { m } from '$lib/paraglide/messages.js'
  * field (src/lib/contribute/contract.ts) — typed by the contract, so a
  * new field cannot ship without its line here.
  */
-export const SHARED_FIELDS: Record<keyof HubContributionV1, string> = {
-  v: 'Format version',
-  remote_id: 'A random id for the proposal (it links back only on this server)',
-  summary: 'A short English summary, rewritten by your AI provider on this server without names, contacts, the company, places, links or secrets',
-  language: 'The language it was written in',
-  kind: 'Kind (idea, bug, polish)',
-  area: 'Area of the app',
-  status: 'Status (requested, in progress, shipped, declined)',
-  score: 'Net votes — a count, never who voted',
-  app_version: 'App version',
-  created_day: 'The day it was proposed',
-  shipped_day: 'The day it shipped',
+export const SHARED_FIELDS: Record<keyof HubContributionV1, () => string> = {
+  v: m.contribute_field_v,
+  remote_id: m.contribute_field_remote_id,
+  summary: m.contribute_field_summary,
+  language: m.contribute_field_language,
+  kind: m.contribute_field_kind,
+  area: m.contribute_field_area,
+  status: m.contribute_field_status,
+  score: m.contribute_field_score,
+  app_version: m.contribute_field_app_version,
+  created_day: m.contribute_field_created_day,
+  shipped_day: m.contribute_field_shipped_day,
 }
 
 /** What never leaves the company. */
-export const NEVER_SHARED = [
-  'Who proposed or voted, names, emails',
-  'The proposal in its own words, and notes',
-  'Exact times',
-  "The company's name, domain or members",
-] as const
+export const NEVER_SHARED: readonly (() => string)[] = [
+  m.contribute_never_people,
+  m.contribute_never_words,
+  m.contribute_never_times,
+  m.contribute_never_company,
+]
 
 export const SHARE_STATE_LABEL: Record<ShareItemState, () => string> = {
   waiting: m.contribute_share_state_waiting,
