@@ -3,14 +3,16 @@ import {
   CONTRIBUTION_AREAS,
   CONTRIBUTION_KINDS,
   CONTRIBUTION_NOTE_MAX_LENGTH,
-  CONTRIBUTION_STATUSES, OPEN_STATUSES, type ContributionDto, type ContributionStatus } from '$lib/contribute/types'
+  CONTRIBUTION_STATUSES, type ContributionDto, type ContributionStatus } from '$lib/contribute/types'
 import type { ToolContext, ToolDescriptor } from '$lib/kernel/types'
 import { liveHub, type HubLister } from './context'
 import { ContributeError } from './errors'
 import { CONTRIBUTE_MODULE_ID } from './manifest'
 import {
   getProposal,
+  LIST_STATUS_CHOICES,
   listProposals,
+  listStatuses,
   shareProposal,
   updateProposal,
   voteProposal,
@@ -30,9 +32,11 @@ import {
 const listInput = z
   .object({
     status: z
-      .enum([...CONTRIBUTION_STATUSES, 'open', 'all'])
+      .enum(LIST_STATUS_CHOICES)
       .default('open')
-      .describe('"open" (default) = requested + in_progress; "all" = everything incl. shipped and declined'),
+      .describe(
+        '"open" (default) = requested + in_progress. Shipped and declined never come back unless you name them: "shipped", "declined", or "all" (everything).',
+      ),
   })
   .strict()
 const getInput = z.object({ id: z.string().min(1) }).strict()
@@ -101,14 +105,13 @@ export function createContributeTools(
       name: 'contribute.list',
       module: CONTRIBUTE_MODULE_ID,
       summary:
-        'List the improvements people in the company proposed for the app (the Make a wish board): id, title, kind (idea|bug|polish), area, status, net votes, author, note. Default: open ones (requested + in progress), most wanted first. On the central board install, for those who manage the board, `allInstalls` also lists what every eigenEnterprise install shared (no names: installId, remoteId, English summary, kind, area, status, score; details via contribute_hub.get).',
+        'List the improvements people in the company proposed for the app (the Make a wish board): id, title, kind (idea|bug|polish), area, status, net votes, author, note. By default only the wishes and the ones in progress (requested + in_progress), most wanted first; shipped and declined ones come only with an explicit status ("shipped", "declined" or "all"). On the central board install, for those who manage the board, `allInstalls` also lists what every eigenEnterprise install shared, with the same status filter (no names: installId, remoteId, English summary, kind, area, status, score; details via contribute_hub.get).',
       auditClass: 'read',
       inputSchema: listInput,
       permission: { roles: ['admin', 'member', 'agent'] },
       handler: async (ctx, input) => {
         const i = listInput.parse(input)
-        const statuses: readonly ContributionStatus[] =
-          i.status === 'open' ? OPEN_STATUSES : i.status === 'all' ? CONTRIBUTION_STATUSES : [i.status]
+        const statuses = listStatuses(i.status)
         const proposals = await listProposals(await deps(), viewer(ctx), statuses)
         // Like the "All installs" tab on /contribute: the central board only, for those who manage it.
         const listHub = await hub()

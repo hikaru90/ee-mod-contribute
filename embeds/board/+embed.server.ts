@@ -1,10 +1,7 @@
 import { error } from '@sveltejs/kit'
-import { CONTRIBUTION_STATUSES } from '$lib/contribute/types'
+import { OPEN_STATUSES } from '$lib/contribute/types'
 import type { PageServerLoad } from '$lib/module-kit/types'
-import { liveHub } from '../../context'
-import { canManage } from '../../http'
-import { listProposals } from '../../service'
-import { sharingStates, type ShareItemView } from '../../share/service'
+import { boardData, liveBoardSources } from '../../board-data'
 import { CONTRIBUTE_DEPENDENCY } from '../../ui/board'
 
 /**
@@ -15,6 +12,9 @@ import { CONTRIBUTE_DEPENDENCY } from '../../ui/board'
  * through the contribute.* tools) and see each proposal's sharing with the central board. On the
  * central board's install (contribute-hub on, port contribute-hub.board), the owner and admins also
  * get "All installs": what every install shared (`hub`; null for everyone else and everywhere else).
+ *
+ * Only the open proposals load here (requested + in progress), for the hub too: the Shipped tab and
+ * the hub's closed proposals are fetched from GET /api/contribute?status=… when someone opens them.
  */
 export const load: PageServerLoad = async ({ locals, depends }) => {
   // The host page redirects a signed-out visitor to /login first; this never runs without a person.
@@ -23,18 +23,5 @@ export const load: PageServerLoad = async ({ locals, depends }) => {
   // registers on the host page's load (loadEmbed runs in it), which reruns and hands the embed the
   // new board.
   depends(CONTRIBUTE_DEPENDENCY)
-  const { contributeDeps } = await import('../../live')
-  const [proposals, manage] = await Promise.all([listProposals(await contributeDeps(), locals.user.id), canManage(locals.user.id)])
-  // The owner and admins see each proposal's sharing with the central board.
-  let sharing: Record<string, ShareItemView> | null = null
-  if (manage) {
-    const { shareDeps } = await import('../../share/live')
-    sharing = await sharingStates(await shareDeps(), proposals.map((p) => p.id))
-  }
-  return { proposals, canManage: manage, sharing, hub: manage ? await hubProposals() : null }
-}
-
-async function hubProposals() {
-  const list = await liveHub()
-  return list === null ? null : list(CONTRIBUTION_STATUSES)
+  return boardData(liveBoardSources, locals.user.id, OPEN_STATUSES)
 }

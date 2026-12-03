@@ -71,6 +71,24 @@ export const parseKind = (v: unknown): ContributionKind => oneOf(CONTRIBUTION_KI
 export const parseArea = (v: unknown): ContributionArea => oneOf(CONTRIBUTION_AREAS, 'area', v)
 export const parseStatus = (v: unknown): ContributionStatus => oneOf(CONTRIBUTION_STATUSES, 'status', v)
 
+/**
+ * Which proposals a list asks for (contribute.list, GET /api/contribute, the board): "open" (the
+ * default) = requested + in_progress; one status; or "all". Shipped and declined only ever come
+ * when a caller names them (owner wish: shipped wishes stay hidden unless definitely needed).
+ */
+export const LIST_STATUS_CHOICES = [...CONTRIBUTION_STATUSES, 'open', 'all'] as const
+export type ListStatusChoice = (typeof LIST_STATUS_CHOICES)[number]
+
+export function listStatuses(choice: ListStatusChoice = 'open'): readonly ContributionStatus[] {
+  return choice === 'open' ? OPEN_STATUSES : choice === 'all' ? CONTRIBUTION_STATUSES : [choice]
+}
+
+/** A `status` query value (missing = "open"), parsed like every other field: unknown values fail loud. */
+export function parseListStatus(value: unknown): readonly ContributionStatus[] {
+  if (value === undefined || value === null) return listStatuses('open')
+  return listStatuses(oneOf(LIST_STATUS_CHOICES, 'status', value))
+}
+
 /** A note: a non-empty string up to the limit, or null to clear it. */
 export function parseNote(value: unknown): string | null {
   if (value === null) return null
@@ -132,11 +150,11 @@ async function view(d: ContributeDeps, id: string, viewerId: string | null): Pro
   return toDto(row, await d.directory.names(), viewerId)
 }
 
-/** Proposals in the given statuses (default: everything on the board), board order. */
+/** Proposals in the given statuses (default: the open ones, requested + in progress), board order. */
 export async function listProposals(
   d: ContributeDeps,
   viewerId: string | null,
-  statuses: readonly ContributionStatus[] = ['requested', 'in_progress', 'shipped'],
+  statuses: readonly ContributionStatus[] = OPEN_STATUSES,
 ): Promise<ContributionDto[]> {
   const [rows, names] = await Promise.all([d.store.list(statuses), d.directory.names()])
   return rows.sort(boardOrder).map((r) => toDto(r, names, viewerId))

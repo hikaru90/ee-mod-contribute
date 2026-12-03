@@ -74,6 +74,9 @@ describe('contribute.* tools', () => {
     expect(listed.proposals.map((p) => p.id)).toEqual([own.id])
     expect(listed.allInstalls).toEqual(shared)
     expect(asked).toEqual([['requested', 'in_progress']])
+    // Shipped ones from every install only when named, like the company's own.
+    await tools['contribute.list'].handler(humanCtx('ana'), { status: 'shipped' })
+    expect(asked.at(-1)).toEqual(['shipped'])
 
     // Like the "All installs" tab: only people who manage the board see it.
     const plain = (await tools['contribute.list'].handler(humanCtx('ben'), {})) as Record<string, unknown>
@@ -86,6 +89,11 @@ describe('contribute.* tools', () => {
     const list = createContributeTools({ deps: async () => f.deps, hub: async () => null }).find((t) => t.name === 'contribute.list')!
     const listed = (await list.handler(agentCtx, {})) as Record<string, unknown>
     expect('allInstalls' in listed).toBe(false)
+  })
+
+  it('tells agents shipped and declined only come with an explicit status', () => {
+    const list = createContributeTools().find((t) => t.name === 'contribute.list')!
+    expect(list.summary).toMatch(/shipped and declined ones come only with an explicit status/)
   })
 
   it('says what it did in plain words', () => {

@@ -24,31 +24,66 @@ const dto = (over: Partial<ContributionDto>): ContributionDto => ({
   ...over,
 })
 
+/** What the page loads: the open proposals only (requested + in progress). */
 const proposals = [
   dto({ id: 'a', title: 'Dark mode', score: 3 }),
   dto({ id: 'b', title: 'Typo on login', kind: 'polish', area: 'settings', score: 1, own: true, myVote: 1 }),
   dto({ id: 'c', title: 'Search in Drive', status: 'in_progress', note: 'Picked up — building it now.' }),
-  dto({ id: 'd', title: 'Faster sign-in', status: 'shipped', shippedAt: '2026-11-05T10:00:00Z' }),
 ]
+const shippedOne = dto({ id: 'd', title: 'Faster sign-in', status: 'shipped', shippedAt: '2026-11-05T10:00:00Z' })
+const listShipped = () => vi.fn(async () => ({ proposals: [shippedOne], canManage: false, sharing: null, hub: null }))
 
 describe('contribute-board.svelte', () => {
-  it('shows the tabs with counts and the requested proposals first', async () => {
-    render(ContributeBoard, { proposals, canManage: false, sharing: null, client: { vote: vi.fn(), update: vi.fn(), sentPayload: vi.fn(), dontShare: vi.fn() }, onchanged: vi.fn(async () => {}) })
+  it('shows the tabs with counts and the requested proposals first; Shipped loads only when its tab opens', async () => {
+    const list = listShipped()
+    render(ContributeBoard, { proposals, canManage: false, sharing: null, client: { vote: vi.fn(), update: vi.fn(), sentPayload: vi.fn(), dontShare: vi.fn(), list }, onchanged: vi.fn(async () => {}) })
     await expect.element(page.getByTestId('contribute-tab-requested')).toHaveTextContent('Requested 2')
     await expect.element(page.getByTestId('contribute-tab-in_progress')).toHaveTextContent('In progress 1')
+    // No count for Shipped before it is asked for: nothing shipped came with the page.
+    await expect.element(page.getByTestId('contribute-tab-shipped')).toHaveTextContent(/^\s*Shipped\s*$/)
     expect(page.getByTestId('contribute-row').elements()).toHaveLength(2)
     await expect.element(page.getByText('Polish · Settings · you')).toBeInTheDocument()
     await page.getByTestId('contribute-tab-in_progress').click()
     await expect.element(page.getByTestId('contribute-note')).toHaveTextContent('Picked up — building it now.')
+    expect(list).not.toHaveBeenCalled()
     await page.getByTestId('contribute-tab-shipped').click()
+    expect(list).toHaveBeenCalledWith('shipped')
+    await expect.element(page.getByText('Faster sign-in')).toBeInTheDocument()
+    await expect.element(page.getByTestId('contribute-tab-shipped')).toHaveTextContent('Shipped 1')
     await expect.element(page.getByRole('button', { name: 'Want this' })).toBeDisabled()
     expect(page.getByLabelText('Status').elements()).toHaveLength(0)
+    // Opening the tab again does not ask twice.
+    await page.getByTestId('contribute-tab-requested').click()
+    await page.getByTestId('contribute-tab-shipped').click()
+    expect(list).toHaveBeenCalledTimes(1)
+  })
+
+  it('a change made while Shipped is loaded reloads the open board and the shipped list', async () => {
+    const list = listShipped()
+    const update = vi.fn(async (id: string) => dto({ id, status: 'requested' }))
+    const onchanged = vi.fn(async () => {})
+    render(ContributeBoard, { proposals, canManage: true, sharing: null, client: { vote: vi.fn(), update, sentPayload: vi.fn(), dontShare: vi.fn(), list }, onchanged })
+    await page.getByTestId('contribute-tab-shipped').click()
+    await expect.element(page.getByText('Faster sign-in')).toBeInTheDocument()
+    await page.getByLabelText('Status').first().selectOptions('Requested')
+    expect(update).toHaveBeenCalledWith('d', { status: 'requested' })
+    expect(onchanged).toHaveBeenCalled()
+    await expect.poll(() => list.mock.calls.length).toBe(2)
+  })
+
+  it('a failed Shipped load says why', async () => {
+    const list = vi.fn(async () => {
+      throw new Error('sign in first')
+    })
+    render(ContributeBoard, { proposals, canManage: false, sharing: null, client: { vote: vi.fn(), update: vi.fn(), sentPayload: vi.fn(), dontShare: vi.fn(), list }, onchanged: vi.fn(async () => {}) })
+    await page.getByTestId('contribute-tab-shipped').click()
+    await expect.element(page.getByRole('alert')).toHaveTextContent('sign in first')
   })
 
   it('votes, takes a vote back, and reloads the board', async () => {
     const vote = vi.fn(async (id: string, direction: -1 | 0 | 1) => dto({ id, title: 'Dark mode', score: 3 + direction, myVote: direction }))
     const onchanged = vi.fn(async () => {})
-    render(ContributeBoard, { proposals, canManage: false, sharing: null, client: { vote, update: vi.fn(), sentPayload: vi.fn(), dontShare: vi.fn() }, onchanged })
+    render(ContributeBoard, { proposals, canManage: false, sharing: null, client: { vote, update: vi.fn(), sentPayload: vi.fn(), dontShare: vi.fn(), list: vi.fn() }, onchanged })
     await page.getByRole('button', { name: 'Want this' }).first().click()
     expect(vote).toHaveBeenCalledWith('a', 1)
     expect(onchanged).toHaveBeenCalled()
@@ -58,7 +93,7 @@ describe('contribute-board.svelte', () => {
   })
 
   it('the vote says what it does in words, its count beside it, and shows my choice (wish 628e00f8)', async () => {
-    render(ContributeBoard, { proposals, canManage: false, sharing: null, client: { vote: vi.fn(), update: vi.fn(), sentPayload: vi.fn(), dontShare: vi.fn() }, onchanged: vi.fn(async () => {}) })
+    render(ContributeBoard, { proposals, canManage: false, sharing: null, client: { vote: vi.fn(), update: vi.fn(), sentPayload: vi.fn(), dontShare: vi.fn(), list: vi.fn() }, onchanged: vi.fn(async () => {}) })
     const want = page.getByRole('button', { name: 'Want this' })
     await expect.element(want.first()).toHaveTextContent('Want this')
     await expect.element(page.getByTestId('contribute-score').first()).toHaveTextContent('3')
@@ -71,7 +106,7 @@ describe('contribute-board.svelte', () => {
     const update = vi.fn(async (id: string, patch: { status?: ContributionDto['status']; note?: string | null }) =>
       dto({ id, status: patch.status ?? 'requested', note: patch.note ?? null }),
     )
-    render(ContributeBoard, { proposals, canManage: true, sharing: null, client: { vote: vi.fn(), update, sentPayload: vi.fn(), dontShare: vi.fn() }, onchanged: vi.fn(async () => {}) })
+    render(ContributeBoard, { proposals, canManage: true, sharing: null, client: { vote: vi.fn(), update, sentPayload: vi.fn(), dontShare: vi.fn(), list: vi.fn() }, onchanged: vi.fn(async () => {}) })
     await page.getByLabelText('Status').first().selectOptions('In progress')
     expect(update).toHaveBeenCalledWith('a', { status: 'in_progress' })
     // the reload brings back the server's truth (unchanged props here): a is still Requested
@@ -85,7 +120,7 @@ describe('contribute-board.svelte', () => {
     const vote = vi.fn(async () => {
       throw new Error('this proposal has shipped — voting is closed')
     })
-    render(ContributeBoard, { proposals, canManage: false, sharing: null, client: { vote, update: vi.fn(), sentPayload: vi.fn(), dontShare: vi.fn() }, onchanged: vi.fn(async () => {}) })
+    render(ContributeBoard, { proposals, canManage: false, sharing: null, client: { vote, update: vi.fn(), sentPayload: vi.fn(), dontShare: vi.fn(), list: vi.fn() }, onchanged: vi.fn(async () => {}) })
     await page.getByRole('button', { name: 'Don’t need this' }).first().click()
     await expect.element(page.getByRole('alert')).toHaveTextContent('voting is closed')
   })
@@ -97,7 +132,7 @@ describe('contribute-board.svelte', () => {
     const sentPayload = vi.fn(async (): Promise<SentView> => ({ sharing: view('shared'), payload, isOnHub: true, sentAt: '2026-11-01T10:00:00Z' }))
     const dontShare = vi.fn(async () => view('not_shared', { withdrawing: true }))
     const onchanged = vi.fn(async () => {})
-    render(ContributeBoard, { proposals, canManage: true, sharing, client: { vote: vi.fn(), update: vi.fn(), sentPayload, dontShare }, onchanged })
+    render(ContributeBoard, { proposals, canManage: true, sharing, client: { vote: vi.fn(), update: vi.fn(), sentPayload, dontShare, list: vi.fn() }, onchanged })
     const states = page.getByTestId('contribute-share-state')
     await expect.element(states.first()).toHaveTextContent('Shared')
     await expect.element(states.nth(1)).toHaveTextContent('Failed')
@@ -116,14 +151,14 @@ describe('contribute-board.svelte', () => {
   })
 
   it('people who do not manage the board see no sharing', async () => {
-    render(ContributeBoard, { proposals, canManage: false, sharing: null, client: { vote: vi.fn(), update: vi.fn(), sentPayload: vi.fn(), dontShare: vi.fn() }, onchanged: vi.fn(async () => {}) })
+    render(ContributeBoard, { proposals, canManage: false, sharing: null, client: { vote: vi.fn(), update: vi.fn(), sentPayload: vi.fn(), dontShare: vi.fn(), list: vi.fn() }, onchanged: vi.fn(async () => {}) })
     await expect.element(page.getByTestId('contribute-tab-requested')).toBeInTheDocument()
     expect(page.getByTestId('contribute-sharing').elements()).toHaveLength(0)
   })
 
   describe('Make a wish (board bcd930e2, 3786cf54)', () => {
     afterEach(() => setLocale('en', { reload: false }))
-    const client = { vote: vi.fn(), update: vi.fn(), sentPayload: vi.fn(), dontShare: vi.fn() }
+    const client = { vote: vi.fn(), update: vi.fn(), sentPayload: vi.fn(), dontShare: vi.fn(), list: vi.fn() }
 
     it('an empty board points to Make a wish at the top right', async () => {
       render(ContributeBoard, { proposals: [], canManage: false, sharing: null, client, onchanged: vi.fn(async () => {}) })
@@ -137,6 +172,8 @@ describe('contribute-board.svelte', () => {
       await expect.element(page.getByTestId('contribute-tab-requested')).toHaveTextContent('Gewünscht 2')
       await expect.element(page.getByTestId('contribute-tab-in_progress')).toHaveTextContent('In Arbeit 1')
       await expect.element(page.getByText('Feinschliff · Einstellungen · du', { exact: false })).toBeInTheDocument()
+      await expect.element(page.getByRole('button', { name: 'Will ich' }).first()).toBeInTheDocument()
+      await expect.element(page.getByRole('button', { name: 'Brauche ich nicht' }).first()).toBeInTheDocument()
     })
   })
 })

@@ -1,3 +1,5 @@
+import type { BoardData } from '../board-data'
+import type { ListStatusChoice } from '../service'
 import type { SentView, ShareItemView } from '../share/service'
 import type { ContributionArea, ContributionCheck, ContributionDto, ContributionKind, ContributionStatus, MyVote } from '$lib/contribute/types'
 
@@ -11,7 +13,8 @@ export type ContributeClient = {
   share(draft: { title: string; kind: ContributionKind; area: ContributionArea }): Promise<ContributionDto>
   vote(id: string, direction: MyVote): Promise<ContributionDto>
   update(id: string, patch: { status?: ContributionStatus; note?: string | null }): Promise<ContributionDto>
-  list(): Promise<{ proposals: ContributionDto[]; canManage: boolean }>
+  /** The board in these statuses (default "open" = requested + in progress; shipped/declined only when named). */
+  list(status?: ListStatusChoice): Promise<BoardData>
   /** Owner/admins: "Show what was sent". */
   sentPayload(id: string): Promise<SentView>
   /** Owner/admins: "Don't share" (withdrawn from the central board if it was sent). */
@@ -39,7 +42,7 @@ export function contributeClient(fetchFn: Fetch = (input, init) => fetch(input, 
       (await call<{ proposal: ContributionDto }>(fetchFn, `/api/contribute/${encodeURIComponent(id)}/vote`, { method: 'POST', body: { direction } })).proposal,
     update: async (id, patch) =>
       (await call<{ proposal: ContributionDto }>(fetchFn, `/api/contribute/${encodeURIComponent(id)}`, { method: 'PATCH', body: patch })).proposal,
-    list: () => call<{ proposals: ContributionDto[]; canManage: boolean }>(fetchFn, '/api/contribute'),
+    list: (status) => call<BoardData>(fetchFn, status ? `/api/contribute?status=${encodeURIComponent(status)}` : '/api/contribute'),
     sentPayload: (id) => call<SentView>(fetchFn, `/api/contribute/${encodeURIComponent(id)}/share`),
     dontShare: async (id) =>
       (await call<{ sharing: ShareItemView }>(fetchFn, `/api/contribute/${encodeURIComponent(id)}/share`, { method: 'DELETE' })).sharing,

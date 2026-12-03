@@ -15,7 +15,8 @@
 
   /**
    * The Make a wish board (module `contribute`; Eigen's board tabs): Requested · In progress ·
-   * Shipped, most wanted first. Everyone votes with "Want this" / "Don’t need this" (a second click takes the vote
+   * Shipped, most wanted first. Only the open proposals arrive with the page; Shipped loads from
+   * the server the first time its tab opens (owner wish: shipped stays hidden unless asked for). Everyone votes with "Want this" / "Don’t need this" (a second click takes the vote
    * back; shipped is closed). The owner and admins move a proposal along and
    * leave the note people read — the agent does the same through the tools.
    * Changes show at once, then the page reloads the server's truth.
@@ -29,7 +30,7 @@
     canManage: boolean
     /** Sharing state per proposal id; null when this person does not manage the board. */
     sharing: Record<string, ShareItemView> | null
-    client: Pick<ContributeClient, 'vote' | 'update' | 'sentPayload' | 'dontShare'>
+    client: Pick<ContributeClient, 'vote' | 'update' | 'sentPayload' | 'dontShare' | 'list'>
     /** Something changed: reload the board from the server. */
     onchanged: () => Promise<void>
   }
@@ -37,6 +38,9 @@
   let { proposals, canManage, sharing, client, onchanged }: Props = $props()
 
   let tab = $state<BoardTab>('requested')
+  /** The shipped proposals and their sharing, once the Shipped tab asked the server for them. */
+  let shipped = $state<{ proposals: ContributionDto[]; sharing: Record<string, ShareItemView> | null } | null>(null)
+  let shippedLoading = $state(false)
   /** This person's latest change per proposal, shown until the reload lands. */
   let overrides = $state<Record<string, ContributionDto>>({})
   let busy = $state<string | null>(null)
@@ -49,7 +53,12 @@
   /** This person's "Don't share", shown until the reload lands. */
   let shareOverrides = $state<Record<string, ShareItemView>>({})
 
-  const shown = $derived(proposals.map((p) => overrides[p.id] ?? p))
+  const shown = $derived(
+    [...new Map([...proposals, ...(shipped?.proposals ?? [])].map((p) => [p.id, p])).values()].map(
+      (p) => overrides[p.id] ?? p,
+    ),
+  )
+  const allSharing = $derived(sharing === null ? null : { ...(shipped?.sharing ?? {}), ...sharing })
   const counts = $derived(tabCounts(shown))
   const rows = $derived(inTab(shown, tab))
 
@@ -69,12 +78,36 @@
     year: 'numeric',
   })
 
+  async function fetchShipped(): Promise<void> {
+    const data = await client.list('shipped')
+    shipped = { proposals: data.proposals, sharing: data.sharing }
+  }
+
+  async function openTab(t: BoardTab): Promise<void> {
+    tab = t
+    if (t !== 'shipped' || shipped !== null || shippedLoading) return
+    shippedLoading = true
+    error = null
+    try {
+      await fetchShipped()
+    } catch (err) {
+      error = err instanceof Error ? err.message : String(err)
+    } finally {
+      shippedLoading = false
+    }
+  }
+
+  /** The page reloads the open proposals; the shipped ones (once loaded) are fetched again here. */
+  async function reload(): Promise<void> {
+    await Promise.all([onchanged(), shipped !== null ? fetchShipped() : Promise.resolve()])
+  }
+
   async function run(id: string, act: () => Promise<ContributionDto>): Promise<void> {
     busy = id
     error = null
     try {
       overrides[id] = await act()
-      await onchanged()
+      await reload()
       delete overrides[id]
     } catch (err) {
       error = err instanceof Error ? err.message : String(err)
@@ -113,7 +146,7 @@
     try {
       shareOverrides[id] = await client.dontShare(id)
       delete sentOpen[id]
-      await onchanged()
+      await reload()
       delete shareOverrides[id]
     } catch (err) {
       error = err instanceof Error ? err.message : String(err)
@@ -141,10 +174,11 @@
         class="-mb-px cursor-pointer border-b-2 px-3 py-2 text-sm {tab === t
           ? 'border-primary font-medium text-foreground'
           : 'border-transparent text-foreground/60 hover:text-foreground'}"
-        onclick={() => (tab = t)}
+        onclick={() => void openTab(t)}
         data-testid="contribute-tab-{t}"
       >
-        {TAB_LABEL[t]()} <span class="text-muted-foreground">{counts[t]}</span>
+        {TAB_LABEL[t]()}
+        {#if t !== 'shipped' || shipped !== null}<span class="text-muted-foreground">{counts[t]}</span>{/if}
       </button>
     {/each}
   </div>
@@ -156,13 +190,17 @@
     />
   {/if}
 
-  {#if rows.length === 0}
+  {#if tab === 'shipped' && shipped === null}
+    <p class="py-10 text-center text-sm text-foreground/60" data-testid="contribute-shipped-loading">
+      {shippedLoading ? m.contribute_shipped_loading() : ''}
+    </p>
+  {:else if rows.length === 0}
     <p class="py-10 text-center text-sm text-foreground/60">{EMPTY[tab]()}</p>
   {:else}
     <ul class="divide-y divide-border rounded-md border border-border">
       {#each rows as p (p.id)}
         {@const closed = p.status === 'shipped'}
-        {@const share = shareOverrides[p.id] ?? sharing?.[p.id]}
+        {@const share = shareOverrides[p.id] ?? allSharing?.[p.id]}
         <li class="flex gap-3 p-3" data-testid="contribute-row">
           <div class="min-w-0 flex-1">
             <p class="text-sm whitespace-pre-line [overflow-wrap:anywhere]">{p.title}</p>
@@ -170,26 +208,26 @@
               {KIND_LABEL[p.kind]()} · {AREA_LABEL[p.area]()} · {p.own ? m.wish_board_you() : p.authorName} · {dateFmt.format(
                 new Date(p.createdAt),
               )}
-              {#if p.shippedAt}· shipped {dateFmt.format(new Date(p.shippedAt))}{/if}
+              {#if p.shippedAt}· {m.contribute_shipped_on({ date: dateFmt.format(new Date(p.shippedAt)) })}{/if}
             </p>
-            <div class="mt-2 flex flex-wrap items-center gap-2" role="group" aria-label="Your vote">
+            <div class="mt-2 flex flex-wrap items-center gap-2" role="group" aria-label={m.contribute_vote_group()}>
               <button
                 type="button"
                 class="inline-flex h-7 cursor-pointer items-center gap-1.5 rounded-full border px-2.5 text-xs font-medium disabled:cursor-default disabled:opacity-50 {p.myVote ===
                 1
                   ? 'border-primary/40 bg-primary/10 text-primary'
                   : 'border-border text-foreground/80 hover:bg-muted'}"
-                aria-label="Want this"
+                aria-label={m.contribute_want_this()}
                 aria-pressed={p.myVote === 1}
                 disabled={closed || busy === p.id}
                 onclick={() => vote(p, 1)}
               >
                 <ThumbsUp class="size-3.5" aria-hidden="true" />
-                Want this
+                {m.contribute_want_this()}
               </button>
               <span class="text-xs text-muted-foreground tabular-nums"
                 ><span class="font-medium text-foreground" data-testid="contribute-score">{p.score}</span>
-                {Math.abs(p.score) === 1 ? 'vote' : 'votes'}</span
+                {Math.abs(p.score) === 1 ? m.contribute_vote_word_one() : m.contribute_vote_word_other()}</span
               >
               <button
                 type="button"
@@ -197,18 +235,18 @@
                 -1
                   ? 'bg-muted font-medium text-foreground'
                   : 'text-muted-foreground hover:bg-muted'}"
-                aria-label="Don’t need this"
+                aria-label={m.contribute_dont_need()}
                 aria-pressed={p.myVote === -1}
                 disabled={closed || busy === p.id}
                 onclick={() => vote(p, -1)}
               >
                 <ThumbsDown class="size-3.5" aria-hidden="true" />
-                Don’t need this
+                {m.contribute_dont_need()}
               </button>
             </div>
             {#if editingNote?.id === p.id}
               <div class="mt-2 flex flex-col gap-2">
-                <label class="sr-only" for="note-{p.id}">Note</label>
+                <label class="sr-only" for="note-{p.id}">{m.contribute_note_label()}</label>
                 <textarea
                   id="note-{p.id}"
                   rows="2"
@@ -220,12 +258,12 @@
                     <button
                       type="button"
                       class="cursor-pointer text-xs font-medium text-primary"
-                      onclick={() => saveNote(p)}>Save note</button
+                      onclick={() => saveNote(p)}>{m.contribute_note_save()}</button
                     >
                     <button
                       type="button"
                       class="cursor-pointer text-xs text-foreground/60"
-                      onclick={() => (editingNote = null)}>Cancel</button
+                      onclick={() => (editingNote = null)}>{m.contribute_cancel()}</button
                     >
                   {/if}
                   <VoiceDictation
@@ -256,8 +294,8 @@
                     ? 'bg-destructive/10 text-destructive'
                     : 'bg-primary/[0.06] text-foreground/70'}"
                   data-testid="contribute-share-state"
-                  >{SHARE_STATE_LABEL[share.state]}{share.withdrawing
-                    ? ' · being withdrawn'
+                  >{SHARE_STATE_LABEL[share.state]()}{share.withdrawing
+                    ? ` · ${m.contribute_share_withdrawing()}`
                     : ''}</span
                 >
                 {#if share.error}
@@ -271,14 +309,14 @@
                   class="cursor-pointer text-muted-foreground hover:text-foreground"
                   disabled={busy === p.id}
                   onclick={() => void toggleSent(p.id)}
-                  >{sentOpen[p.id] ? 'Hide what was sent' : 'Show what was sent'}</button
+                  >{sentOpen[p.id] ? m.contribute_sent_hide() : m.contribute_sent_show()}</button
                 >
                 {#if share.state !== 'not_shared'}
                   <button
                     type="button"
                     class="cursor-pointer text-muted-foreground hover:text-destructive"
                     disabled={busy === p.id}
-                    onclick={() => void dontShare(p.id)}>Don't share</button
+                    onclick={() => void dontShare(p.id)}>{m.contribute_dont_share()}</button
                   >
                 {/if}
               </div>
@@ -290,9 +328,7 @@
                 >
                   {#if sent.payload}
                     <p class="text-foreground/60">
-                      {sent.isOnHub
-                        ? 'Exactly what the eigenEnterprise makers have:'
-                        : 'What the next update to the makers carries (the last one sent differs):'}
+                      {sent.isOnHub ? m.contribute_sent_on_hub() : m.contribute_sent_next()}
                     </p>
                     <pre
                       class="mt-1 overflow-x-auto text-[13px] whitespace-pre-wrap [overflow-wrap:anywhere]"
@@ -303,7 +339,7 @@
                       )}</pre>
                   {:else}
                     <p class="text-foreground/60">
-                      Nothing has been prepared or sent for this proposal.
+                      {m.contribute_sent_nothing()}
                     </p>
                   {/if}
                 </div>
@@ -314,14 +350,14 @@
                 type="button"
                 class="mt-1.5 cursor-pointer text-xs text-muted-foreground hover:text-foreground"
                 onclick={() => (editingNote = { id: p.id, text: p.note ?? '' })}
-                >{p.note ? 'Edit note' : 'Add a note'}</button
+                >{p.note ? m.contribute_note_edit() : m.contribute_note_add()}</button
               >
             {/if}
           </div>
 
           {#if canManage}
             <div class="shrink-0">
-              <label class="sr-only" for="status-{p.id}">Status</label>
+              <label class="sr-only" for="status-{p.id}">{m.contribute_status_label()}</label>
               <select
                 id="status-{p.id}"
                 class="h-8 rounded-md border border-input bg-background px-2 text-xs"

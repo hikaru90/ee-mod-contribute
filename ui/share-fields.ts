@@ -1,5 +1,6 @@
 import type { ShareItemState } from '../share/service'
 import type { HubContributionV1 } from '$lib/contribute/contract'
+import { m } from '$lib/paraglide/messages.js'
 
 /**
  * What a shared proposal carries, in plain words, one line per contract
@@ -28,9 +29,9 @@ export const NEVER_SHARED = [
   "The company's name, domain or members",
 ] as const
 
-export const SHARE_STATE_LABEL: Record<ShareItemState, string> = {
-  waiting: 'Waiting',
-  shared: 'Shared',
-  not_shared: 'Not shared',
-  failed: 'Failed',
+export const SHARE_STATE_LABEL: Record<ShareItemState, () => string> = {
+  waiting: m.contribute_share_state_waiting,
+  shared: m.contribute_share_state_shared,
+  not_shared: m.contribute_share_state_not_shared,
+  failed: m.contribute_share_state_failed,
 }

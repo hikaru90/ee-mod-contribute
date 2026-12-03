@@ -28,6 +28,14 @@ describe('contributeClient', () => {
     ])
   })
 
+  it('lists the open board by default and a named status only on request', async () => {
+    const fetchFn = vi.fn(async () => ok({ proposals: [], canManage: false, sharing: null, hub: null }))
+    const c = contributeClient(fetchFn)
+    await c.list()
+    await c.list('shipped')
+    expect(fetchFn.mock.calls.map((call) => call[0])).toEqual(['/api/contribute', '/api/contribute?status=shipped'])
+  })
+
   it('throws the server’s own message', async () => {
     const c = contributeClient(async () => new Response(JSON.stringify({ error: 'No AI provider is set up' }), { status: 500 }))
     await expect(c.check('x')).rejects.toThrow('No AI provider is set up')

@@ -3,6 +3,7 @@
   import type { ContributeClient } from '../ui/client'
   import type { HubProposalDto } from '$lib/contribute/hub-types'
   import type { ContributionDto } from '$lib/contribute/types'
+  import { m } from '$lib/paraglide/messages.js'
   import ContributeBoard from './contribute-board.svelte'
   import ContributeHubBoard from './contribute-hub-board.svelte'
 
@@ -10,13 +11,15 @@
    * /contribute's views: the company's own board, and — only on the central
    * board's install (contribute-hub on) and only for the owner and admins —
    * "All installs". `hub` is null everywhere else, and then there are no tabs.
+   * Both arrive with the open proposals only; shipped (and the hub's declined)
+   * load on demand.
    */
   type Props = {
     proposals: ContributionDto[]
     canManage: boolean
     /** Each proposal's sharing with the central board, for the owner and admins; null otherwise. */
     sharing: Record<string, ShareItemView> | null
-    client: Pick<ContributeClient, 'vote' | 'update' | 'sentPayload' | 'dontShare'>
+    client: Pick<ContributeClient, 'vote' | 'update' | 'sentPayload' | 'dontShare' | 'list'>
     onchanged: () => Promise<void>
     hub: HubProposalDto[] | null
   }
@@ -25,9 +28,9 @@
 
   type View = 'company' | 'hub'
   let view = $state<View>('company')
-  const VIEWS: { id: View; label: string }[] = [
-    { id: 'company', label: 'This company' },
-    { id: 'hub', label: 'All installs' },
+  const VIEWS: { id: View; label: () => string }[] = [
+    { id: 'company', label: m.contribute_view_company },
+    { id: 'hub', label: m.contribute_view_hub },
   ]
 </script>
 
@@ -35,7 +38,7 @@
   <ContributeBoard {proposals} {canManage} {sharing} {client} {onchanged} />
 {:else}
   <div class="flex flex-col gap-4">
-    <div class="flex gap-1" role="tablist" aria-label="Boards">
+    <div class="flex gap-1" role="tablist" aria-label={m.contribute_views_label()}>
       {#each VIEWS as v (v.id)}
         <button
           type="button"
@@ -47,14 +50,14 @@
           onclick={() => (view = v.id)}
           data-testid="contribute-view-{v.id}"
         >
-          {v.label}
+          {v.label()}
         </button>
       {/each}
     </div>
     {#if view === 'company'}
       <ContributeBoard {proposals} {canManage} {sharing} {client} {onchanged} />
     {:else}
-      <ContributeHubBoard proposals={hub} />
+      <ContributeHubBoard proposals={hub} {client} />
     {/if}
   </div>
 {/if}
