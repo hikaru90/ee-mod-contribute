@@ -22,11 +22,11 @@
 
 <Popover.Root bind:open>
   <Popover.Trigger
-    class="flex h-9 shrink-0 cursor-pointer items-center gap-2 rounded-full bg-card px-2.5 text-sm text-foreground outline-none hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring data-[state=open]:bg-primary data-[state=open]:text-primary-foreground sm:pr-3.5"
+    class="flex h-9 shrink-0 cursor-pointer items-center gap-2 rounded-full bg-accent-wish px-2.5 text-sm font-medium text-accent-wish-foreground shadow-sm shadow-accent-wish/30 outline-none hover:bg-accent-wish/90 focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-offset-background focus-visible:ring-ring data-[state=open]:bg-primary data-[state=open]:text-primary-foreground sm:pr-3.5"
     aria-label={m.wish_trigger_label()}
     data-testid="contribute-trigger"
   >
-    <WandSparkles class="size-4 shrink-0 text-muted-foreground" aria-hidden="true" strokeWidth={1.75} />
+    <WandSparkles class="size-4 shrink-0" aria-hidden="true" strokeWidth={1.75} />
     <span class="hidden sm:inline">{m.wish_name()}</span>
   </Popover.Trigger>
   <Popover.Content align="end" side="bottom" sideOffset={6} class="w-[min(24rem,calc(100vw-1.5rem))] p-4">
