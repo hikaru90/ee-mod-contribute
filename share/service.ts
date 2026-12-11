@@ -1,6 +1,6 @@
 import type { OutboxEntry } from './store'
 import type { ShareWorkerDeps } from './worker'
-import type { HubContributionV1 } from '$lib/contribute/contract'
+import type { HubContributionV1 } from 'eigen-sdk/official'
 import { ContributeError } from '../errors'
 import { parseId } from '../service'
 import { payloadHash, toHubPayload } from './payload'

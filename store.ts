@@ -1,4 +1,4 @@
-import type { ContributionArea, ContributionKind, ContributionStatus } from '$lib/contribute/types'
+import type { ContributionArea, ContributionKind, ContributionStatus } from './types'
 
 /** A stored proposal (the row, without votes). */
 export type Contribution = {
@@ -42,4 +42,6 @@ export type ContributeStore = {
 /** Display names of the people in the company, and of removed members as "Former member" (no name kept: GDPR, wish f3bd0f54) (Contribute 81f2b4a7). */
 export type Directory = {
   names(): Promise<Map<string, string>>
+  /** How someone reads who is in neither list (a removed member before former_member existed): "Former member", localized. */
+  formerLabel(): string
 }

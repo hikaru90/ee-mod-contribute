@@ -1,8 +1,8 @@
 <script lang="ts">
   import type { ShareItemView } from '../../share/service'
-  import { invalidate } from '$app/navigation'
-  import type { HubProposalDto } from '$lib/contribute/hub-types'
-  import type { ContributionDto } from '$lib/contribute/types'
+  import { invalidate } from 'eigen-sdk/official/ui'
+  import type { HubProposalDto } from '../../types'
+  import type { ContributionDto } from '../../types'
   import ContributeViews from '../../components/contribute-views.svelte'
   import { CONTRIBUTE_DEPENDENCY } from '../../ui/board'
   import { contributeClient } from '../../ui/client'

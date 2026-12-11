@@ -1,7 +1,6 @@
-import { fail } from '@sveltejs/kit'
-import type { Actions, PageServerLoad } from '$lib/module-kit/types'
-import { requireCapability } from '$lib/server/auth/require-capability'
-import { errorReport, refusalReport } from '$lib/server/errors/report'
+import { error, fail, redirect } from '@sveltejs/kit'
+import { pageHost, pageRefusal, type PageMember } from 'eigen-sdk/official'
+import type { Actions, ModuleRequestEvent, PageServerLoad } from 'eigen-sdk/official/ui/types'
 import { ContributeError } from '../../errors'
 import { setSharing, shareStatus } from '../../share/service'
 
@@ -18,20 +17,32 @@ const WHERE = 'setSharing (modules/contribute/share/service.ts)'
 
 const shareDeps = async () => (await import('../../share/live')).shareDeps()
 
+/**
+ * The route guard the card had in the core (requireCapability 'company.manage'): signed out →
+ * /login; not the owner or an admin → 403 with the reason. Through the SDK page host.
+ */
+async function requireCompanyManager(locals: ModuleRequestEvent['locals']): Promise<PageMember> {
+  const user = locals.user
+  if (!user) throw redirect(302, '/login')
+  const member = await pageHost().member(user.id)
+  if (!member?.admin) error(403, REASON)
+  return member
+}
+
 export const load: PageServerLoad = async ({ locals }) => {
-  const { role } = await requireCapability(locals, 'company.manage', REASON)
+  const { role } = await requireCompanyManager(locals)
   return { status: role === 'owner' ? await shareStatus(await shareDeps()) : null }
 }
 
 export const actions: Actions = {
   setSharing: async ({ locals, request }) => {
-    const { user, role } = await requireCapability(locals, 'company.manage', REASON)
+    const { id, role } = await requireCompanyManager(locals)
     const form = await request.formData()
     const enabled = form.get('enabled')
     if (enabled !== 'on' && enabled !== 'off')
       return fail(400, {
         action: 'setSharing',
-        ...refusalReport('Choose on or off.', {
+        ...pageRefusal('Choose on or off.', {
           attempted: ATTEMPTED,
           input: { enabled },
           nextSteps: [`${WHERE} refused the request before anything was saved; the sentence says why.`],
@@ -39,13 +50,13 @@ export const actions: Actions = {
       })
     const input = { enabled: enabled === 'on', withdraw: form.get('withdraw') === 'on' }
     try {
-      await setSharing(await shareDeps(), { id: user.id, isOwner: role === 'owner' }, input)
+      await setSharing(await shareDeps(), { id, isOwner: role === 'owner' }, input)
     } catch (err) {
       if (err instanceof ContributeError) {
         console.error('[settings/company] setSharing failed', err)
         return fail(err.code === 'forbidden' ? 403 : err.code === 'invalid' ? 400 : 502, {
           action: 'setSharing',
-          ...errorReport(err, {
+          ...pageHost().errorReport(err, {
             attempted: ATTEMPTED,
             input,
             plain: () => err.message,

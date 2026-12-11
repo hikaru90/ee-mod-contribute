@@ -1,9 +1,9 @@
 <script lang="ts">
   import type { ShareItemView } from '../share/service'
   import type { ContributeClient } from '../ui/client'
-  import type { HubProposalDto } from '$lib/contribute/hub-types'
-  import type { ContributionDto } from '$lib/contribute/types'
-  import { m } from '$lib/paraglide/messages.js'
+  import type { HubProposalDto } from '../types'
+  import type { ContributionDto } from '../types'
+  import { m } from '../ui/m'
   import ContributeBoard from './contribute-board.svelte'
   import ContributeHubBoard from './contribute-hub-board.svelte'
 

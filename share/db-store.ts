@@ -1,9 +1,9 @@
 import type { OutboxEntry, OutboxState, ShareSettings, ShareStore } from './store'
 import { desc, eq, inArray, isNotNull, sql } from 'drizzle-orm'
-import type { AppDatabase } from '$lib/server/db/context'
-import { contributeOutbox as outbox, contributeShareSettings as settingsTable } from '$lib/server/db/contribute.schema'
+import type { ContributeDb } from '../db-store'
+import { contributeOutbox as outbox, contributeShareSettings as settingsTable } from '../schema'
 
-/** ShareStore over Postgres (migration 0136; company-level tables, no RLS). */
+/** ShareStore over Postgres (migration 0136; company-level tables, no RLS; mod_contribute once adopted). */
 
 type OutboxRow = typeof outbox.$inferSelect
 
@@ -36,7 +36,7 @@ export const markDirtySql = (id: string) => sql`
 
 const LIVE = sql`${outbox.state} IN ('pending', 'scrubbed')`
 
-export function dbShareStore(db: AppDatabase): ShareStore {
+export function dbShareStore(db: ContributeDb): ShareStore {
   const setSettings = async (patch: Partial<typeof settingsTable.$inferInsert>) => {
     const out = await db.update(settingsTable).set(patch).where(eq(settingsTable.id, 1)).returning({ id: settingsTable.id })
     if (out.length === 0) throw new Error('contribute_share_settings has no row (migration 0136 seeds it)')

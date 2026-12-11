@@ -36,6 +36,5 @@ export async function readJson(request: Request): Promise<Record<string, unknown
 
 /** Owner and admins manage the board (status, note). */
 export async function canManage(userId: string): Promise<boolean> {
-  const { isUserAdmin } = await import('$lib/server/auth/user-role')
-  return isUserAdmin(userId)
+  return (await import('./context')).isAdmin(userId)
 }

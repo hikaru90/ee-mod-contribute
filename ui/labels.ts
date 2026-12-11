@@ -1,5 +1,5 @@
-import type { ContributionArea, ContributionKind, ContributionStatus } from '$lib/contribute/types'
-import { m } from '$lib/paraglide/messages.js'
+import type { ContributionArea, ContributionKind, ContributionStatus } from '../types'
+import { m } from './m'
 
 /**
  * Plain-word labels for the board's vocabulary (presentation only), in the

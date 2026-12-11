@@ -1,6 +1,6 @@
 import { error } from '@sveltejs/kit'
-import { OPEN_STATUSES } from '$lib/contribute/types'
-import type { PageServerLoad } from '$lib/module-kit/types'
+import { OPEN_STATUSES } from '../../types'
+import type { PageServerLoad } from 'eigen-sdk/official/ui/types'
 import { boardData, liveBoardSources } from '../../board-data'
 import { CONTRIBUTE_DEPENDENCY } from '../../ui/board'
 

@@ -1,4 +1,4 @@
-import type { ContributionDto, ContributionStatus } from '$lib/contribute/types'
+import type { ContributionDto, ContributionStatus } from '../types'
 
 /** The board's tabs (declined proposals are off the board). */
 export const BOARD_TABS = ['requested', 'in_progress', 'shipped'] as const satisfies readonly ContributionStatus[]

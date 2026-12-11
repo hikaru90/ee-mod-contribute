@@ -5,8 +5,11 @@ import { page } from 'vitest/browser'
 import { SHARED_FIELDS } from '../ui/share-fields'
 import ShareSettingsCard from './share-settings-card.svelte'
 
-vi.mock('$app/forms', () => ({ enhance: () => ({ destroy: () => undefined }) }))
-vi.mock('$app/paths', () => ({ resolve: (path: string) => path }))
+vi.mock('eigen-sdk/official/ui', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('eigen-sdk/official/ui')>()),
+  enhance: () => ({ destroy: () => undefined }),
+  resolve: (path: string) => path,
+}))
 
 const status = (over: Partial<ShareStatusView> = {}): ShareStatusView => ({
   enabled: true,

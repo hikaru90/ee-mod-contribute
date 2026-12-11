@@ -5,13 +5,36 @@ const { roleMock, deps } = vi.hoisted(() => ({
   roleMock: vi.fn(async (_id: string): Promise<string | null> => 'admin'),
   deps: { current: null as unknown },
 }))
-vi.mock('$lib/server/auth/user-role', () => ({ getUserRole: roleMock }))
 vi.mock('../../share/live', () => ({ shareDeps: async () => deps.current }))
 
+import { bindPageActions, bindPageHost, type PageReportContext } from 'eigen-sdk/official'
 import { HUB_NOT_CONFIGURED } from '../../share/hub'
 import { memoryInstallKeyStore } from '../../share/identity'
 import { fixture } from '../../test-fixtures'
 import { actions, load } from './+embed.server'
+
+/** The SDK page host as the core binds it (official-sdk.ts), in miniature: the member's role, the error shapes. */
+const report = (error: string, ctx: Omit<PageReportContext, 'plain'>) => ({
+  error,
+  agent: { attempted: ctx.attempted, ...(ctx.input !== undefined ? { input: ctx.input } : {}), nextSteps: [...(ctx.nextSteps ?? [])] },
+})
+bindPageHost({
+  member: async (id) => {
+    const role = await roleMock(id)
+    if (role !== 'owner' && role !== 'admin' && role !== 'member') return null
+    return { id, role, roles: [], admin: role !== 'member' }
+  },
+  run: async () => {
+    throw new Error('no registry in this spec')
+  },
+  errorReport: (err, ctx) => report(ctx.plain ? ctx.plain(err) : 'Something went wrong.', ctx),
+})
+bindPageActions({
+  runAsClick: async () => {
+    throw new Error('this embed runs no click as approval')
+  },
+  refusalReport: (error, ctx) => report(error, ctx),
+})
 
 function shareDeps(): ShareDeps {
   const f = fixture()

@@ -29,7 +29,10 @@ export function fixture(answers: unknown[] = [], opts: { sharing?: boolean } = {
   }
   const deps: ContributeDeps = {
     store,
-    directory: { names: async () => new Map([['ana', 'Ana Lind'], ['ben', 'Ben Ode'], ['owner', 'Olga Owner']]) },
+    directory: {
+      names: async () => new Map([['ana', 'Ana Lind'], ['ben', 'Ben Ode'], ['owner', 'Olga Owner']]),
+      formerLabel: () => 'Former member',
+    },
     chat,
     companyName: async () => 'Kindred Digital Labs',
     audit: async (e) => {

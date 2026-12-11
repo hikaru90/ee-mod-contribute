@@ -1,6 +1,5 @@
 import type { JudgeChat } from '../judge'
 import { describe, expect, it } from 'vitest'
-import { aiTaskOperation } from '$lib/ai-usage/tasks'
 import { judged } from '../test-fixtures'
 import { buildScrubMessages, parseScrubOutput, SCRUB_MAX_ATTEMPTS, ScrubFailedError, scrubTitle } from './scrub'
 
@@ -44,7 +43,7 @@ describe('contribute scrub', () => {
     expect(out.summary).toBe('Drive upload fails for large files.')
     expect(calls).toHaveLength(1)
     expect(calls[0]).toMatchObject({ userId: 'owner', temperature: 0, task: 'contribute.scrub', responseFormat: 'json_object' })
-    expect(aiTaskOperation('contribute.scrub')).toBe('contribute_scrub')
+    // The task is in the core's AI usage registry (src/lib/ai-usage/tasks.spec.ts checks its cost-log operation).
   })
 
   it('tries exactly 3 times, then fails loud — never returns the raw title', async () => {

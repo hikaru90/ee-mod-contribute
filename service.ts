@@ -13,9 +13,7 @@ import {
   type ContributionKind,
   type ContributionStatus,
   type MyVote,
-} from '$lib/contribute/types'
-import type { CoreEventType } from '$lib/kernel/event-catalog'
-import { formerMemberLabel } from '$lib/members/former-member'
+} from './types'
 import { ContributeError } from './errors'
 import { judgeProposal, type JudgeChat } from './judge'
 
@@ -31,7 +29,8 @@ import { judgeProposal, type JudgeChat } from './judge'
 /** How many open proposals the judge compares a draft against (newest first). */
 export const JUDGE_CANDIDATES = 40
 
-export type ContributeAudit = (event: { type: CoreEventType; principalId: string; payload: Record<string, unknown> }) => Promise<void>
+/** `type` is a contribute event of the core event catalog (published/shell.ts `events`). */
+export type ContributeAudit = (event: { type: string; principalId: string; payload: Record<string, unknown> }) => Promise<void>
 
 export type ContributeDeps = {
   store: ContributeStore
@@ -117,7 +116,7 @@ export function parseId(value: unknown): string {
 
 // ── views ─────────────────────────────────────────────────────────────────────
 
-function toDto(row: ContributionWithVotes, names: Map<string, string>, viewerId: string | null): ContributionDto {
+function toDto(row: ContributionWithVotes, names: Map<string, string>, formerLabel: string, viewerId: string | null): ContributionDto {
   return {
     id: row.id,
     title: row.title,
@@ -128,7 +127,7 @@ function toDto(row: ContributionWithVotes, names: Map<string, string>, viewerId:
     myVote: viewerId ? (row.votes.get(viewerId) ?? 0) : 0,
     own: viewerId !== null && row.authorId === viewerId,
     authorId: row.authorId,
-    authorName: names.get(row.authorId) ?? formerMemberLabel(),
+    authorName: names.get(row.authorId) ?? formerLabel,
     note: row.note,
     createdAt: row.createdAt.toISOString(),
     updatedAt: row.updatedAt.toISOString(),
@@ -147,7 +146,7 @@ function boardOrder(a: ContributionWithVotes, b: ContributionWithVotes): number 
 async function view(d: ContributeDeps, id: string, viewerId: string | null): Promise<ContributionDto> {
   const row = await d.store.get(id)
   if (!row) throw new ContributeError('not_found', 'proposal not found')
-  return toDto(row, await d.directory.names(), viewerId)
+  return toDto(row, await d.directory.names(), d.directory.formerLabel(), viewerId)
 }
 
 /** Proposals in the given statuses (default: the open ones, requested + in progress), board order. */
@@ -157,7 +156,8 @@ export async function listProposals(
   statuses: readonly ContributionStatus[] = OPEN_STATUSES,
 ): Promise<ContributionDto[]> {
   const [rows, names] = await Promise.all([d.store.list(statuses), d.directory.names()])
-  return rows.sort(boardOrder).map((r) => toDto(r, names, viewerId))
+  const formerLabel = d.directory.formerLabel()
+  return rows.sort(boardOrder).map((r) => toDto(r, names, formerLabel, viewerId))
 }
 
 export async function getProposal(d: ContributeDeps, viewerId: string | null, id: string): Promise<ContributionDto> {

@@ -1,7 +1,7 @@
 import type { BoardData } from '../board-data'
 import type { ListStatusChoice } from '../service'
 import type { SentView, ShareItemView } from '../share/service'
-import type { ContributionArea, ContributionCheck, ContributionDto, ContributionKind, ContributionStatus, MyVote } from '$lib/contribute/types'
+import type { ContributionArea, ContributionCheck, ContributionDto, ContributionKind, ContributionStatus, MyVote } from '../types'
 
 /**
  * The browser's calls to /api/contribute. Every failure throws with the

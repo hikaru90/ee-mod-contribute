@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { HUB_CONTRIBUTION_KEYS } from '$lib/contribute/contract'
+import { HUB_CONTRIBUTION_KEYS } from 'eigen-sdk/official'
 import { SHARED_FIELDS } from './share-fields'
 
 describe('the field list Settings shows', () => {

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { CONTRIBUTION_MAX_LENGTH } from '$lib/contribute/types'
+import { CONTRIBUTION_MAX_LENGTH } from './types'
 import { checkProposal, JUDGE_CANDIDATES, listProposals, shareProposal, updateProposal, voteProposal } from './service'
 import { fixture, judged } from './test-fixtures'
 

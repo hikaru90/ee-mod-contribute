@@ -1,9 +1,9 @@
 <script lang="ts">
   import type { ContributeClient } from '../ui/client'
-  import ErrorNotice from '$lib/components/error-notice.svelte'
-  import { groupHubProposals } from '$lib/contribute/hub-board'
-  import type { HubProposalDto } from '$lib/contribute/hub-types'
-  import { m } from '$lib/paraglide/messages.js'
+  import { ErrorNotice } from 'eigen-sdk/official/ui'
+  import { groupHubProposals } from '../ui/hub-board'
+  import type { HubProposalDto } from '../types'
+  import { m } from '../ui/m'
   import { AREA_LABEL, KIND_LABEL, STATUS_LABEL } from '../ui/labels'
 
   /**
