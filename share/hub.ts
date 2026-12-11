@@ -1,5 +1,5 @@
 import type { InstallKey } from './identity'
-import { signHubRequest } from 'eigen-sdk/official'
+import { signHubRequest } from 'eigen-sdk/official/hub-signing'
 
 /**
  * Talking to the central board. The hub's origin is CONTRIBUTE_HUB_URL —

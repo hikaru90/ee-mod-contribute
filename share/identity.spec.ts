@@ -3,7 +3,8 @@ import { mkdtemp, readFile, rm } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, describe, expect, it } from 'vitest'
-import { signHubRequest, verifyHubRequest, type InstallSealer } from 'eigen-sdk/official'
+import { type InstallSealer } from 'eigen-sdk/official'
+import { signHubRequest, verifyHubRequest } from 'eigen-sdk/official/hub-signing'
 import { generateInstallKey, SEAL_PURPOSE, sealedInstallKeyStore } from './identity'
 
 /** The host's sealer (src/lib/module-host/official-sdk.ts) in miniature: AES-256-GCM under sha256(`${purpose}:${master}`). */

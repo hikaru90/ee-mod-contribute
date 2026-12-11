@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { HUB_CONTRIBUTION_KEYS, hubContributionV1, hubRegisterV1, verifyHubRequest } from 'eigen-sdk/official'
+import { HUB_CONTRIBUTION_KEYS, hubContributionV1, hubRegisterV1 } from 'eigen-sdk/official'
+import { verifyHubRequest } from 'eigen-sdk/official/hub-signing'
 import { shareProposal, updateProposal, voteProposal } from '../service'
 import { fixture } from '../test-fixtures'
 import { HUB_NOT_CONFIGURED, type HubConfig, type HubRequest, type HubResponse } from './hub'
