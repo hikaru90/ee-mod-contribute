@@ -2,9 +2,15 @@ import type { SentView, ShareItemView } from '../share/service'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { render } from 'vitest-browser-svelte'
 import { page } from 'vitest/browser'
-import type { ContributionDto } from '$lib/contribute/types'
-import { setLocale } from '$lib/paraglide/runtime'
+import type { ContributionDto } from '../types'
 import ContributeBoard from './contribute-board.svelte'
+
+const locale = vi.hoisted(() => ({ current: 'en' as 'en' | 'de' }))
+// The UI language the module's strings read (the core's paraglide locale in the app).
+vi.mock('eigen-sdk/official/ui/locale', () => ({ uiLocale: () => locale.current }))
+const setLocale = (l: 'en' | 'de', _opts?: { reload: boolean }) => {
+  locale.current = l
+}
 
 const dto = (over: Partial<ContributionDto>): ContributionDto => ({
   id: 'p1',

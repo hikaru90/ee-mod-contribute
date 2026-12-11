@@ -3,8 +3,7 @@ import type { HubConfig, HubResponse, HubTransport } from './hub'
 import type { InstallKey, InstallKeyStore } from './identity'
 import type { ScrubResult } from './scrub'
 import type { OutboxEntry, ShareSettings, ShareStore } from './store'
-import { HUB_PATHS, hubRegisterV1 } from '$lib/contribute/contract'
-import { isLlmNotConfiguredError } from '$lib/server/llm/errors'
+import { HUB_PATHS, hubRegisterV1 } from 'eigen-sdk/official'
 import { classifyHub, hubError, networkError, signedRequest } from './hub'
 import { generateInstallKey } from './identity'
 import { payloadBody, payloadHash, toHubPayload } from './payload'
@@ -220,7 +219,7 @@ async function processRow(d: ShareWorkerDeps, hub: HubTransport, key: InstallKey
       const s = await d.scrub(c.title)
       scrubbed = { summary: s.summary, language: s.language }
     } catch (err) {
-      if (isLlmNotConfiguredError(err)) return retry(d, row, NO_PROVIDER_MESSAGE)
+      if (isLlmNotConfigured(err)) return retry(d, row, NO_PROVIDER_MESSAGE)
       const message = err instanceof Error ? err.message : String(err)
       if (err instanceof ScrubFailedError) {
         await d.share.markFailed(id, message, d.now())
@@ -294,4 +293,19 @@ export async function withdrawEverything(d: ShareWorkerDeps): Promise<void> {
   }
   if (classifyHub(res.status) === 'revoked') await d.share.setRevoked(at, revokedMessage(res.status))
   throw new Error(`Deleting from the central board failed. ${hubError(res)}`)
+}
+
+/**
+ * The gateway refused because the company has no AI provider (the core's LlmNotConfiguredError,
+ * anywhere in the cause chain, bounded like the core's check). The core's class is not this bundle's,
+ * so it is recognised by its name, as the SDK recognises refusals (toolErrorCode).
+ */
+export function isLlmNotConfigured(e: unknown): boolean {
+  let current: unknown = e
+  for (let guard = 0; current && guard < 8; guard++) {
+    if (current instanceof Error && current.name === 'LlmNotConfiguredError') return true
+    if (typeof current !== 'object' || !('cause' in current)) break
+    current = (current as { cause?: unknown }).cause
+  }
+  return false
 }

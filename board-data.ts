@@ -1,8 +1,7 @@
 import type { HubLister } from './context'
 import type { ContributeDeps } from './service'
 import type { ShareItemView } from './share/service'
-import type { HubProposalDto } from '$lib/contribute/hub-types'
-import type { ContributionDto, ContributionStatus } from '$lib/contribute/types'
+import type { ContributionDto, ContributionStatus, HubProposalDto } from './types'
 import { listProposals } from './service'
 
 /**

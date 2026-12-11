@@ -1,16 +1,17 @@
-import { createHash, generateKeyPairSync, randomUUID } from 'node:crypto'
+import { generateKeyPairSync, randomUUID } from 'node:crypto'
 import { chmod, mkdir, readFile, rename, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
-import { decryptEnvelope, encryptEnvelope } from '$lib/server/crypto/envelope'
+import type { InstallSealer } from 'eigen-sdk/official'
 
 /**
  * The install's identity towards the central board (plan §3): a random
  * install id (UUID v4, derived from nothing) and an Ed25519 keypair made on
  * the first send. The private key lives next to the company root key in the
  * server's sealed key directory (COMPANY_KEYS_DIR, else
- * $EE_STATE_DIR/company-keys — gitstore/keys.ts), sealed (AES-256-GCM) under a
- * key derived for this purpose only from TENANT_MASTER_KEY, which ee keeps in
- * its sealed secret store. Never in the settings table, never logged.
+ * $EE_STATE_DIR/company-keys — the host's ctx.install.keysDir()), sealed
+ * (AES-256-GCM) under a key derived for this purpose only from TENANT_MASTER_KEY
+ * (ctx.install.sealer(SEAL_PURPOSE): the master key stays in the core), which ee
+ * keeps in its sealed secret store. Never in the settings table, never logged.
  */
 
 export type InstallKey = {
@@ -38,12 +39,8 @@ export function generateInstallKey(newId: () => string = randomUUID): InstallKey
 
 const FILE = 'contribute-install.sealed'
 const SEAL_AAD = 'eigenEnterprise contribute install key v1'
-
-function sealKey(masterKey: string): Buffer {
-  const k = masterKey.trim()
-  if (!k) throw new Error('TENANT_MASTER_KEY is required to seal the Contribute install key')
-  return createHash('sha256').update(`contribute-install-key:${k}`, 'utf8').digest()
-}
+/** The seal key's purpose: sha256(`contribute-install-key:${TENANT_MASTER_KEY}`), as since the key was first sealed. */
+export const SEAL_PURPOSE = 'contribute-install-key'
 
 function parseKey(json: string): InstallKey {
   const raw = JSON.parse(json) as Partial<InstallKey>
@@ -53,7 +50,8 @@ function parseKey(json: string): InstallKey {
   return { installId: raw.installId, publicKey: raw.publicKey, privateKey: raw.privateKey }
 }
 
-export function sealedInstallKeyStore(dir: string, masterKey: string): InstallKeyStore {
+/** `sealer` is asked at each read and write (it throws without TENANT_MASTER_KEY). */
+export function sealedInstallKeyStore(dir: string, sealer: () => InstallSealer): InstallKeyStore {
   const file = join(dir, FILE)
   const load = async (): Promise<InstallKey | null> => {
     let blob: string
@@ -63,7 +61,7 @@ export function sealedInstallKeyStore(dir: string, masterKey: string): InstallKe
       if ((err as NodeJS.ErrnoException).code === 'ENOENT') return null
       throw err
     }
-    return parseKey(decryptEnvelope(blob, sealKey(masterKey), SEAL_AAD))
+    return parseKey(sealer().open(blob, SEAL_AAD))
   }
   return {
     load,
@@ -74,7 +72,7 @@ export function sealedInstallKeyStore(dir: string, masterKey: string): InstallKe
       }
       await mkdir(dir, { recursive: true, mode: 0o700 })
       const tmp = `${file}.tmp`
-      await writeFile(tmp, encryptEnvelope(JSON.stringify(key), sealKey(masterKey), SEAL_AAD), { mode: 0o600 })
+      await writeFile(tmp, sealer().seal(JSON.stringify(key), SEAL_AAD), { mode: 0o600 })
       await chmod(tmp, 0o600)
       await rename(tmp, file)
     },

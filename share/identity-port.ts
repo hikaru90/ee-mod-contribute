@@ -1,5 +1,6 @@
-import type { ContributeInstallIdentity } from '$lib/ports/contribute'
-import { env } from '$lib/server/env/private-env'
+import { installOf } from 'eigen-sdk/official'
+import { contributeContext } from '../context'
+import type { ContributeInstallIdentity } from '../published/ports'
 import { hubConfig } from './hub'
 
 /**
@@ -18,8 +19,9 @@ export function installIdentityPort(): ContributeInstallIdentity {
     },
     traceHub: {
       config: () => {
-        // What shareDeps().hub() reads: CONTRIBUTE_HUB_URL, no store needed.
-        const c = hubConfig(env.CONTRIBUTE_HUB_URL)
+        // What shareDeps().hub() reads: CONTRIBUTE_HUB_URL, no store needed. Called only once the
+        // module is loaded (the core asks the port), so the bound context is there.
+        const c = hubConfig(installOf(contributeContext()).makersHubUrl())
         return c.ok ? { ok: true } : { ok: false, message: c.message }
       },
       async ready() {

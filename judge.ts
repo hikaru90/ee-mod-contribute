@@ -1,11 +1,9 @@
 import { z } from 'zod'
-import type { AiTaskId } from '$lib/ai-usage/tasks'
-import { CONTRIBUTION_AREAS, CONTRIBUTION_KINDS, type ContributionArea, type ContributionKind, type ContributionStatus } from '$lib/contribute/types'
-import type { ChatMessage } from '$lib/server/llm/llm-client'
-import { parseLlmJsonPayload } from '$lib/server/memory/llm-json-content'
-import { extractChatContent } from '$lib/server/ontology/llm-json'
+import { CONTRIBUTION_AREAS, CONTRIBUTION_KINDS, type ContributionArea, type ContributionKind, type ContributionStatus } from './types'
+import type { ChatMessage, JsonChatInput } from 'eigen-sdk/official'
 import { AREA_CATALOG, KIND_CATALOG } from './catalog'
 import { ContributeError } from './errors'
+import { extractChatContent, parseLlmJsonPayload } from './llm-json'
 
 /**
  * The one LLM judge a proposal runs (Eigen's board judge, AGENTS.md "LLM +
@@ -33,13 +31,8 @@ export type JudgeDecision = {
   duplicateOfId: string | null
 }
 
-export type JudgeChat = (input: {
-  userId: string
-  messages: ChatMessage[]
-  temperature?: number
-  task: AiTaskId
-  responseFormat?: 'json_object'
-}) => Promise<unknown>
+/** A gateway call; `task` is a task of the core's AI usage registry (contribute.judge, contribute.scrub). */
+export type JudgeChat = (input: Pick<JsonChatInput, 'userId' | 'messages' | 'temperature' | 'task' | 'responseFormat'>) => Promise<unknown>
 
 const outputSchema = z.object({
   kind: z.enum(CONTRIBUTION_KINDS),

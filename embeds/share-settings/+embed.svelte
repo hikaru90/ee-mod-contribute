@@ -1,6 +1,6 @@
 <script lang="ts">
   import type { ShareStatusView } from '../../share/service'
-  import type { AgentReport } from '$lib/errors/agent-report'
+  import type { PageAgentReport as AgentReport } from 'eigen-sdk/official'
   import ShareSettingsCard from '../../components/share-settings-card.svelte'
 
   /**

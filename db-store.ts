@@ -1,16 +1,20 @@
 import type { ContributeStore, Contribution, ContributionWithVotes } from './store'
 import { and, desc, eq, inArray } from 'drizzle-orm'
-import type { AppDatabase } from '$lib/server/db/context'
-import { contributionVotes as votes, contributions } from '$lib/server/db/contribute.schema'
+import type { PostgresJsDatabase } from 'drizzle-orm/postgres-js'
+import type * as schema from './schema'
+import { contributionVotes as votes, contributions } from './schema'
 import { enqueueSql, markDirtySql } from './share/db-store'
 
+/** The module's tables on its own connection (live.ts contributeDb; a spec's drizzle over the test DB). */
+export type ContributeDb = PostgresJsDatabase<typeof schema>
+
 /**
- * ContributeStore over Postgres (company-level tables, migration 0121). Each
+ * ContributeStore over Postgres (company-level tables, migration 0121; mod_contribute once adopted). Each
  * write also keeps the sharing outbox (migration 0136) in the same
  * transaction: a new proposal gets a pending row while sharing is on; a
  * status/note/vote change marks its row dirty.
  */
-export function dbContributeStore(db: AppDatabase): ContributeStore {
+export function dbContributeStore(db: ContributeDb): ContributeStore {
   async function attachVotes(rows: Contribution[]): Promise<ContributionWithVotes[]> {
     if (rows.length === 0) return []
     const all = await db

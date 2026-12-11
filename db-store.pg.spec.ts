@@ -2,8 +2,7 @@ import { randomUUID } from 'node:crypto'
 import { drizzle } from 'drizzle-orm/postgres-js'
 import postgres from 'postgres'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
-import type { AppDatabase } from '$lib/server/db/context'
-import { dbContributeStore } from './db-store'
+import { dbContributeStore, type ContributeDb } from './db-store'
 
 /**
  * The DB store against real Postgres (the test DB, :5433). Needs DATABASE_URL
@@ -14,12 +13,12 @@ const url = process.env.DATABASE_URL?.trim()
 
 describe.skipIf(!url)('contributions store (Postgres)', () => {
   let sql: postgres.Sql
-  let db: AppDatabase
+  let db: ContributeDb
   const ids: string[] = []
 
   beforeAll(() => {
     sql = postgres(url!, { prepare: false, max: 2, onnotice: () => {} })
-    db = drizzle(sql) as unknown as AppDatabase
+    db = drizzle(sql) as unknown as ContributeDb
   })
 
   afterAll(async () => {

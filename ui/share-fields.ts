@@ -1,6 +1,6 @@
 import type { ShareItemState } from '../share/service'
-import type { HubContributionV1 } from '$lib/contribute/contract'
-import { m } from '$lib/paraglide/messages.js'
+import type { HubContributionV1 } from 'eigen-sdk/official'
+import { m } from './m'
 
 /**
  * What a shared proposal carries, in plain words, one line per contract

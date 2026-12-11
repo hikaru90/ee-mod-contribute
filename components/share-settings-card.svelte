@@ -1,11 +1,8 @@
 <script lang="ts">
   import type { ShareStatusView } from '../share/service'
-  import { enhance } from '$app/forms'
-  import { resolve } from '$app/paths'
-  import ErrorNotice from '$lib/components/error-notice.svelte'
-  import { Button } from '$lib/components/ui/button'
-  import type { AgentReport } from '$lib/errors/agent-report'
-  import { m } from '$lib/paraglide/messages.js'
+  import type { PageAgentReport as AgentReport } from 'eigen-sdk/official'
+  import { Button, enhance, ErrorNotice, resolve } from 'eigen-sdk/official/ui'
+  import { m } from '../ui/m'
   import { NEVER_SHARED, SHARED_FIELDS } from '../ui/share-fields'
 
   /**

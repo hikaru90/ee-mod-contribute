@@ -1,8 +1,8 @@
 import { describe, expect, it, vi } from 'vitest'
 import { render } from 'vitest-browser-svelte'
 import { page } from 'vitest/browser'
-import type { HubProposalDto } from '$lib/contribute/hub-types'
-import type { ContributionDto } from '$lib/contribute/types'
+import type { HubProposalDto } from '../types'
+import type { ContributionDto } from '../types'
 import ContributeViews from './contribute-views.svelte'
 
 const local: ContributionDto = {

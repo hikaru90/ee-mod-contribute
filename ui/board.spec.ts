@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import type { ContributionDto } from '$lib/contribute/types'
+import type { ContributionDto } from '../types'
 import { inTab, nextVote, tabCounts } from './board'
 
 const p = (id: string, status: ContributionDto['status']) => ({ id, status }) as ContributionDto

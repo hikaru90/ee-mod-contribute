@@ -1,4 +1,4 @@
-import type { ModuleManifest } from '$lib/kernel/modules'
+import type { OfficialModuleManifestFull } from 'eigen-sdk/official'
 
 export const CONTRIBUTE_MODULE_ID = 'contribute'
 
@@ -20,7 +20,7 @@ export const CONTRIBUTE_WRITE_TOOLS = ['contribute.propose', 'contribute.vote'] 
  * stays in modules/index.ts SYSTEM_MODULE_IDS, since the loader's `system` seeding refuses an
  * internal module.
  */
-export const contributeManifest: ModuleManifest = {
+export const contributeManifest: OfficialModuleManifestFull = {
   id: CONTRIBUTE_MODULE_ID,
   name: 'Make a wish',
   internal: true,

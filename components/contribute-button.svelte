@@ -1,9 +1,7 @@
 <script lang="ts">
   import WandSparkles from '@lucide/svelte/icons/wand-sparkles'
-  import { invalidate } from '$app/navigation'
-  import { resolve } from '$app/paths'
-  import * as Popover from '$lib/components/ui/popover'
-  import { m } from '$lib/paraglide/messages.js'
+  import { invalidate, Popover, resolve } from 'eigen-sdk/official/ui'
+  import { m } from '../ui/m'
   import { CONTRIBUTE_DEPENDENCY } from '../ui/board'
   import { contributeClient } from '../ui/client'
   import ContributeComposer from './contribute-composer.svelte'

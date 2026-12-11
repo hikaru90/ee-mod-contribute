@@ -1,19 +1,20 @@
 import type { InstallKeyStore } from './identity'
 import type { ShareDeps } from './service'
-import { APP_VERSION } from '$lib/app-version'
-import { env } from '$lib/server/env/private-env'
+import { installOf } from 'eigen-sdk/official'
+import { contributeContext } from '../context'
 import { dbContributeStore } from '../db-store'
+import { contributeDb } from '../live'
 import { backgroundScrub } from './background-scrub'
 import { dbShareStore } from './db-store'
 import { fetchHubTransport, hubConfig } from './hub'
-import { sealedInstallKeyStore } from './identity'
+import { SEAL_PURPOSE, sealedInstallKeyStore } from './identity'
 import { oneAtATime, runShareTick, type ShareTickResult } from './worker'
 
 /**
- * Live wiring of sharing with the central board: the DB stores over the app
- * pool, the sealed install key beside the company root key (resolved at use:
- * fails loud without COMPANY_KEYS_DIR/EE_STATE_DIR or TENANT_MASTER_KEY), the
- * hub origin from CONTRIBUTE_HUB_URL (no default), and the scrub through the
+ * Live wiring of sharing with the central board, through the SDK context: the DB stores on the
+ * module's own connection (mod_contribute), the sealed install key beside the company root key
+ * (ctx.install: resolved at use, fails loud without COMPANY_KEYS_DIR/EE_STATE_DIR or
+ * TENANT_MASTER_KEY), the hub origin from CONTRIBUTE_HUB_URL (no default), and the scrub through the
  * gateway on the company's AI provider (the owner's), attributed to the owner.
  */
 
@@ -30,21 +31,19 @@ const keys: InstallKeyStore = {
 }
 
 async function keyStore(): Promise<InstallKeyStore> {
-  const { resolveCompanyKeysDir } = await import('$lib/server/gitstore/keys')
-  const master = env.TENANT_MASTER_KEY
-  if (!master?.trim()) throw new Error('TENANT_MASTER_KEY is required to keep the Contribute install key')
-  return sealedInstallKeyStore(resolveCompanyKeysDir(env), master)
+  const install = installOf(contributeContext())
+  // Fails loud now without TENANT_MASTER_KEY (as before: no key store without it).
+  install.sealer(SEAL_PURPOSE)
+  return sealedInstallKeyStore(await install.keysDir(), () => install.sealer(SEAL_PURPOSE))
 }
 
 async function scrub(title: string) {
-  const { llmChatCompletion } = await import('$lib/server/llm/llm-client')
-  const { companyOwnerId, onCompanyProvider } = await import('$lib/server/llm/company-provider')
-  const { withDbUser } = await import('$lib/server/db')
+  const ctx = contributeContext()
   return backgroundScrub(title, {
-    ownerId: companyOwnerId,
-    onCompanyProvider: (fn) => onCompanyProvider(fn),
-    withDbUser: (userId, fn) => withDbUser(userId, () => fn()),
-    chat: (input) => llmChatCompletion(input),
+    ownerId: () => installOf(ctx).company.ownerId(),
+    onCompanyProvider: (fn) => ctx.llm.onCompanyProvider(fn),
+    withDbUser: (userId, fn) => ctx.people.asPerson(userId, () => fn()),
+    chat: (input) => ctx.llm.chat(input),
   })
 }
 
@@ -52,18 +51,18 @@ let depsPromise: Promise<ShareDeps> | null = null
 
 export function shareDeps(): Promise<ShareDeps> {
   depsPromise ??= (async (): Promise<ShareDeps> => {
-    const { appSql, createScopedDrizzle } = await import('$lib/server/db')
-    const db = createScopedDrizzle(appSql)
+    const install = installOf(contributeContext())
+    const db = contributeDb()
     return {
       share: dbShareStore(db),
       contributions: dbContributeStore(db),
       keys,
-      hub: () => hubConfig(env.CONTRIBUTE_HUB_URL),
+      hub: () => hubConfig(install.makersHubUrl()),
       transport: (origin) => fetchHubTransport(origin),
       scrub,
-      appVersion: APP_VERSION,
+      appVersion: install.appVersion,
       now: () => new Date(),
-      providerReady: async () => (await import('$lib/server/llm/provider-ready')).isCompanyProviderReady(),
+      providerReady: () => install.company.providerReady(),
     }
   })().catch((err) => {
     depsPromise = null
@@ -74,9 +73,7 @@ export function shareDeps(): Promise<ShareDeps> {
 
 /** Whether this install is the central board (then it shares nothing). */
 export async function isHubInstall(): Promise<boolean> {
-  const { appKernel } = await import('$lib/server/boot')
-  const kernel = await appKernel()
-  return kernel.activations.get(HUB_MODULE_ID)
+  return contributeContext().activations.get(HUB_MODULE_ID)
 }
 
 /** One pass for the job-queue tick (and the e2e harness trigger); one at a time per process. */

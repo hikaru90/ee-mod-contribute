@@ -1,12 +1,18 @@
 import type { BackgroundScrubDeps } from './background-scrub'
+import { AsyncLocalStorage } from 'node:async_hooks'
 import { describe, expect, it, vi } from 'vitest'
-import type { AppDatabase } from '$lib/server/db/context'
-import { appDbAsyncLocal, getDb } from '$lib/server/db/context'
 import { judged } from '../test-fixtures'
 import { backgroundScrub } from './background-scrub'
 
 const OWNER = 'owner-1'
-const FAKE_DB = {} as AppDatabase
+/** Stands in for the core's app DB context (ctx.people.asPerson opens it); getDb() throws outside one, as the core's does. */
+const appDbAsyncLocal = new AsyncLocalStorage<string>()
+const FAKE_DB = 'db-of-owner'
+const getDb = () => {
+  const db = appDbAsyncLocal.getStore()
+  if (!db) throw new Error('no app DB context')
+  return db
+}
 
 /**
  * The scrub runs on the job-queue tick, outside any request: there is no app DB

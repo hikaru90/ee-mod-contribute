@@ -1,12 +1,19 @@
 import { describe, expect, it } from 'vitest'
-import { HUB_CONTRIBUTION_KEYS, hubContributionV1, hubRegisterV1, verifyHubRequest } from '$lib/contribute/contract'
-import { LlmNotConfiguredError } from '$lib/server/llm/errors'
+import { HUB_CONTRIBUTION_KEYS, hubContributionV1, hubRegisterV1, verifyHubRequest } from 'eigen-sdk/official'
 import { shareProposal, updateProposal, voteProposal } from '../service'
 import { fixture } from '../test-fixtures'
 import { HUB_NOT_CONFIGURED, type HubConfig, type HubRequest, type HubResponse } from './hub'
 import { memoryInstallKeyStore } from './identity'
 import { ScrubFailedError, type ScrubResult } from './scrub'
 import { BACKOFF_CAP_MS, backoffMs, NO_PROVIDER_MESSAGE, oneAtATime, runShareTick, SHARE_BATCH, withdrawEverything, type ShareWorkerDeps } from './worker'
+
+/** The core gateway's refusal when no AI provider is set up, as it reaches the module (recognised by name). */
+class LlmNotConfiguredError extends Error {
+  constructor(message: string) {
+    super(message)
+    this.name = 'LlmNotConfiguredError'
+  }
+}
 
 const TITLE = 'Ana: upload to https://kindred.example/drive breaks for big files'
 const owner = { id: 'owner', kind: 'human' as const, canManage: true }

@@ -2,8 +2,7 @@ import { randomUUID } from 'node:crypto'
 import { drizzle } from 'drizzle-orm/postgres-js'
 import postgres from 'postgres'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
-import type { AppDatabase } from '$lib/server/db/context'
-import { dbContributeStore } from '../db-store'
+import { dbContributeStore, type ContributeDb } from '../db-store'
 import { dbShareStore } from './db-store'
 
 /**
@@ -16,13 +15,13 @@ const url = process.env.DATABASE_URL?.trim()
 
 describe.skipIf(!url)('contribute share store (Postgres)', () => {
   let sql: postgres.Sql
-  let db: AppDatabase
+  let db: ContributeDb
   const ids: string[] = []
   let saved: { enabled: boolean; install_id: string | null; registered_at: Date | null; revoked_at: Date | null; last_error: string | null }
 
   beforeAll(async () => {
     sql = postgres(url!, { prepare: false, max: 2, onnotice: () => {} })
-    db = drizzle(sql) as unknown as AppDatabase
+    db = drizzle(sql) as unknown as ContributeDb
     ;[saved] = await sql`select enabled, install_id, registered_at, revoked_at, last_error from contribute_share_settings where id = 1`
   })
 

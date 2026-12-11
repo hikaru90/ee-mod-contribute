@@ -3,9 +3,9 @@ import {
   CONTRIBUTION_AREAS,
   CONTRIBUTION_KINDS,
   CONTRIBUTION_NOTE_MAX_LENGTH,
-  CONTRIBUTION_STATUSES, type ContributionDto, type ContributionStatus } from '$lib/contribute/types'
-import type { ToolContext, ToolDescriptor } from '$lib/kernel/types'
-import { liveHub, type HubLister } from './context'
+  CONTRIBUTION_STATUSES, type ContributionDto, type ContributionStatus } from './types'
+import type { ToolContext, ToolDescriptor } from 'eigen-sdk/official'
+import { isAdmin, liveHub, type HubLister } from './context'
 import { ContributeError } from './errors'
 import { CONTRIBUTE_MODULE_ID } from './manifest'
 import {
@@ -84,8 +84,7 @@ async function liveActor(ctx: ToolContext): Promise<ContributeActor> {
   // An AI co-worker proposes and votes like a member and never manages the board.
   if (ctx.principal.kind === 'coworker') return { id: ctx.principal.id, kind: 'human', canManage: false }
   if (ctx.principal.kind !== 'human') return { id: ctx.principal.id, kind: 'agent', canManage: true }
-  const { isUserAdmin } = await import('$lib/server/auth/user-role')
-  return { id: ctx.principal.id, kind: 'human', canManage: await isUserAdmin(ctx.principal.id) }
+  return { id: ctx.principal.id, kind: 'human', canManage: await isAdmin(ctx.principal.id) }
 }
 
 const viewer = (ctx: ToolContext) => (ctx.principal.kind === 'human' ? ctx.principal.id : null)

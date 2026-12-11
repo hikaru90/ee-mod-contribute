@@ -2,13 +2,10 @@
   import type { ContributeClient } from '../ui/client'
   import LoaderCircle from '@lucide/svelte/icons/loader-circle'
   /* eslint-disable svelte/no-navigation-without-resolve -- boardHref is resolved by the caller (resolve('/contribute')) */
-  import ErrorNotice from '$lib/components/error-notice.svelte'
-  import { enterSends } from '$lib/components/keys/enter-sends'
-  import type { ContributionCheck, ContributionDto } from '$lib/contribute/types'
-  import { CONTRIBUTION_MAX_LENGTH } from '$lib/contribute/types'
-  import { m } from '$lib/paraglide/messages.js'
-  import { appendVoiceTranscript } from '$lib/voice/transcribe-voice-clip'
-  import VoiceDictation from '$lib/voice/voice-dictation.svelte'
+  import { appendVoiceTranscript, enterSends, ErrorNotice, VoiceDictation } from 'eigen-sdk/official/ui'
+  import type { ContributionCheck, ContributionDto } from '../types'
+  import { CONTRIBUTION_MAX_LENGTH } from '../types'
+  import { m } from '../ui/m'
   import { AREA_LABEL, KIND_PHRASE, STATUS_LABEL, votesLabel } from '../ui/labels'
 
   /**

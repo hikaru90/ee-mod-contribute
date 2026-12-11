@@ -1,6 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import type { HubProposalDto } from '$lib/contribute/hub-types'
-import type { ContributionStatus } from '$lib/contribute/types'
+import type { ContributionStatus, HubProposalDto } from './types'
 import { boardData, type BoardSources } from './board-data'
 import { parseListStatus, shareProposal, updateProposal } from './service'
 import { fixture } from './test-fixtures'

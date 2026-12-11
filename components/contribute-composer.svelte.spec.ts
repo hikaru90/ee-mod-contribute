@@ -1,12 +1,20 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { render } from 'vitest-browser-svelte'
 import { page, userEvent } from 'vitest/browser'
-import type { ContributionCheck, ContributionDto } from '$lib/contribute/types'
-import { setLocale } from '$lib/paraglide/runtime'
+import type { ContributionCheck, ContributionDto } from '../types'
 import ContributeButton from './contribute-button.svelte'
 import ContributeComposer from './contribute-composer.svelte'
 
-vi.mock('$app/navigation', () => ({ invalidate: vi.fn(async () => {}) }))
+vi.mock('eigen-sdk/official/ui', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('eigen-sdk/official/ui')>()),
+  invalidate: vi.fn(async () => {}),
+}))
+const locale = vi.hoisted(() => ({ current: 'en' as 'en' | 'de' }))
+// The UI language the module's strings read (the core's paraglide locale in the app).
+vi.mock('eigen-sdk/official/ui/locale', () => ({ uiLocale: () => locale.current }))
+const setLocale = (l: 'en' | 'de', _opts?: { reload: boolean }) => {
+  locale.current = l
+}
 vi.mock('../ui/client', () => ({
   contributeClient: () => ({ check: vi.fn(), share: vi.fn(), vote: vi.fn() }),
 }))
