@@ -34,9 +34,9 @@ function deps(over: Partial<BackgroundScrubDeps> = {}): BackgroundScrubDeps {
 
 describe('contribute background scrub', () => {
   it('runs the gateway call inside a DB context for the owner (the tick has none)', async () => {
-    const withDbUser = vi.fn<BackgroundScrubDeps['withDbUser']>((_userId, fn) => appDbAsyncLocal.run(FAKE_DB, fn))
+    const withDbUser = vi.fn((_userId: string, fn: () => Promise<unknown>) => appDbAsyncLocal.run(FAKE_DB, fn))
     expect(appDbAsyncLocal.getStore()).toBeUndefined()
-    const out = await backgroundScrub('Ana sagt: Upload bricht ab', deps({ withDbUser }))
+    const out = await backgroundScrub('Ana sagt: Upload bricht ab', deps({ withDbUser: withDbUser as BackgroundScrubDeps["withDbUser"] }))
     expect(out.summary).toBe('Drive upload fails for large files.')
     expect(withDbUser).toHaveBeenCalledWith(OWNER, expect.any(Function))
   })

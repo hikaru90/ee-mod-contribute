@@ -5,7 +5,7 @@ const ok = (body: unknown) => new Response(JSON.stringify(body), { status: 200 }
 
 describe('contributeClient', () => {
   it('posts JSON to the right routes and unwraps the proposal', async () => {
-    const fetchFn = vi.fn(async () => ok({ proposal: { id: 'p1' } }))
+    const fetchFn = vi.fn(async (_input: RequestInfo | URL, _init?: RequestInit) => ok({ proposal: { id: 'p1' } }))
     const c = contributeClient(fetchFn)
     expect(await c.share({ title: 't', kind: 'idea', area: 'drive' })).toEqual({ id: 'p1' })
     expect(await c.vote('p 1', 1)).toEqual({ id: 'p1' })
@@ -18,7 +18,7 @@ describe('contributeClient', () => {
   })
 
   it('reads what was sent and says "don\'t share" on the share route', async () => {
-    const fetchFn = vi.fn(async () => ok({ sharing: { state: 'not_shared', error: null, withdrawing: true }, payload: null, isOnHub: false, sentAt: null }))
+    const fetchFn = vi.fn(async (_input: RequestInfo | URL, _init?: RequestInit) => ok({ sharing: { state: 'not_shared', error: null, withdrawing: true }, payload: null, isOnHub: false, sentAt: null }))
     const c = contributeClient(fetchFn)
     expect((await c.sentPayload('p1')).isOnHub).toBe(false)
     expect(await c.dontShare('p1')).toEqual({ state: 'not_shared', error: null, withdrawing: true })
@@ -29,7 +29,7 @@ describe('contributeClient', () => {
   })
 
   it('lists the open board by default and a named status only on request', async () => {
-    const fetchFn = vi.fn(async () => ok({ proposals: [], canManage: false, sharing: null, hub: null }))
+    const fetchFn = vi.fn(async (_input: RequestInfo | URL, _init?: RequestInit) => ok({ proposals: [], canManage: false, sharing: null, hub: null }))
     const c = contributeClient(fetchFn)
     await c.list()
     await c.list('shipped')

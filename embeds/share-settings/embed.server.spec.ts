@@ -33,6 +33,9 @@ bindPageActions({
   runAsClick: async () => {
     throw new Error('this embed runs no click as approval')
   },
+  runAsPerson: async () => {
+    throw new Error('this embed runs no tool as a person')
+  },
   refusalReport: (error, ctx) => report(error, ctx),
 })
 

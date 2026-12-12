@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from 'vitest'
+import { describe, expect, it, vi, type Mock } from 'vitest'
 import { render } from 'vitest-browser-svelte'
 import { page } from 'vitest/browser'
 import type { HubProposalDto } from '../types'
@@ -39,7 +39,7 @@ const hub = (over: Partial<HubProposalDto>): HubProposalDto => ({
   ...over,
 })
 
-const client = (list: ReturnType<typeof vi.fn> = vi.fn()) => ({ vote: vi.fn(), update: vi.fn(), sentPayload: vi.fn(), dontShare: vi.fn(), list })
+const client = (list: Mock<(...args: any[]) => any> = vi.fn()) => ({ vote: vi.fn(), update: vi.fn(), sentPayload: vi.fn(), dontShare: vi.fn(), list })
 const base = { proposals: [local], canManage: true, sharing: null, client: client(), onchanged: vi.fn(async () => {}) }
 
 describe('contribute-views.svelte', () => {
