@@ -7,7 +7,7 @@
   import type { ContributionDto, ContributionStatus } from '../types'
   import { CONTRIBUTION_STATUSES } from '../types'
   import { m } from '../ui/m'
-  import { BOARD_TABS, inTab, nextVote, tabCounts, type BoardTab } from '../ui/board'
+  import { BOARD_TABS, inTab, nextVote, shippedIn, tabCounts, type BoardTab } from '../ui/board'
   import { AREA_LABEL, KIND_LABEL, STATUS_LABEL } from '../ui/labels'
   import { SHARE_STATE_LABEL } from '../ui/share-fields'
 
@@ -199,6 +199,7 @@
       {#each rows as p (p.id)}
         {@const closed = p.status === 'shipped'}
         {@const share = shareOverrides[p.id] ?? allSharing?.[p.id]}
+        {@const version = shippedIn(p)}
         <li class="flex gap-3 p-3" data-testid="contribute-row">
           <div class="min-w-0 flex-1">
             <p class="text-sm whitespace-pre-line [overflow-wrap:anywhere]">{p.title}</p>
@@ -280,6 +281,14 @@
                 data-testid="contribute-note"
               >
                 {p.note}
+              </p>
+            {/if}
+            {#if p.makers?.note}
+              <p
+                class="mt-2 rounded-md bg-primary/[0.04] px-2.5 py-1.5 text-xs text-foreground/80"
+                data-testid="contribute-makers-note"
+              >
+                {m.contribute_makers_note({ note: p.makers.note })}
               </p>
             {/if}
             {#if share}
@@ -367,11 +376,17 @@
                 {#each CONTRIBUTION_STATUSES as s (s)}<option value={s}>{STATUS_LABEL[s]()}</option
                   >{/each}
               </select>
+              {#if version}
+                <p class="mt-1 text-right text-xs text-muted-foreground" data-testid="contribute-shipped-in">
+                  {m.contribute_shipped_in({ version })}
+                </p>
+              {/if}
             </div>
           {:else}
             <span
               class="shrink-0 self-start rounded-full bg-primary/[0.06] px-2 py-0.5 text-xs text-foreground/70"
-              >{STATUS_LABEL[p.status]()}</span
+              data-testid={version ? 'contribute-shipped-in' : undefined}
+              >{version ? m.contribute_shipped_in({ version }) : STATUS_LABEL[p.status]()}</span
             >
           {/if}
         </li>

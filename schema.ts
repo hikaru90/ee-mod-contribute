@@ -13,7 +13,7 @@ import { boolean, integer, pgTable, primaryKey, smallint, text, timestamp, uuid 
  * No column references the core's "user": author_id and user_id are plain member ids (a removed
  * member's proposals and votes stay, shown as "Former member"), so nothing cascaded from "user"
  * and the module needs no member lifecycle hook. The central board's tables (hub_*, migration 0137)
- * are contribute-hub's.
+ * are contribute-hub's. The module's own migrations (migrations/, from 0001) add to them.
  */
 
 export const contributions = pgTable('contributions', {
@@ -31,6 +31,14 @@ export const contributions = pgTable('contributions', {
   createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
   updatedAt: timestamp('updated_at', { withTimezone: true }).defaultNow().notNull(),
   shippedAt: timestamp('shipped_at', { withTimezone: true }),
+  /**
+   * The eigenEnterprise makers' status, pulled back from the central board (module migration 0001,
+   * share/pull.ts): the release it shipped in (`v0.5.90`), their note (not `note`, which is this
+   * company's own), and when they set it (each makers' change is applied once).
+   */
+  makersVersion: text('makers_version'),
+  makersNote: text('makers_note'),
+  makersUpdatedAt: timestamp('makers_updated_at', { withTimezone: true }),
 })
 
 export const contributionVotes = pgTable(

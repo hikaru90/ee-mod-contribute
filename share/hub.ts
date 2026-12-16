@@ -7,7 +7,7 @@ import { signHubRequest } from 'eigen-sdk/official/hub-signing'
  * means "central board not configured" and nothing is sent.
  */
 
-export type HubRequest = { method: 'POST' | 'PUT' | 'DELETE'; path: string; body: string; headers: Record<string, string> }
+export type HubRequest = { method: 'GET' | 'POST' | 'PUT' | 'DELETE'; path: string; body: string; headers: Record<string, string> }
 export type HubResponse = { status: number; text: string }
 /** Throws on a network failure (no answer). */
 export type HubTransport = (req: HubRequest) => Promise<HubResponse>

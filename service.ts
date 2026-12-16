@@ -132,6 +132,9 @@ function toDto(row: ContributionWithVotes, names: Map<string, string>, formerLab
     createdAt: row.createdAt.toISOString(),
     updatedAt: row.updatedAt.toISOString(),
     shippedAt: row.shippedAt ? row.shippedAt.toISOString() : null,
+    makers: row.makersUpdatedAt
+      ? { version: row.makersVersion, note: row.makersNote, updatedAt: row.makersUpdatedAt.toISOString() }
+      : null,
   }
 }
 
@@ -191,7 +194,21 @@ export async function shareProposal(
   const area = parseArea(input.area)
   const at = now(d)
   const id = newId(d)
-  await d.store.insert({ id, title, kind, area, status: 'requested', authorId: userId, note: null, createdAt: at, updatedAt: at, shippedAt: null })
+  await d.store.insert({
+    id,
+    title,
+    kind,
+    area,
+    status: 'requested',
+    authorId: userId,
+    note: null,
+    createdAt: at,
+    updatedAt: at,
+    shippedAt: null,
+    makersVersion: null,
+    makersNote: null,
+    makersUpdatedAt: null,
+  })
   await d.audit({ type: 'contribute.proposed', principalId: userId, payload: { id, title, kind, area } })
   return view(d, id, userId)
 }

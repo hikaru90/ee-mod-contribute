@@ -8,7 +8,8 @@ import { backgroundScrub } from './background-scrub'
 import { dbShareStore } from './db-store'
 import { fetchHubTransport, hubConfig } from './hub'
 import { SEAL_PURPOSE, sealedInstallKeyStore } from './identity'
-import { oneAtATime, runShareTick, type ShareTickResult } from './worker'
+import { newPullClock, runSharePass, type PullResult } from './pull'
+import { oneAtATime, type ShareTickResult } from './worker'
 
 /**
  * Live wiring of sharing with the central board, through the SDK context: the DB stores on the
@@ -76,10 +77,25 @@ export async function isHubInstall(): Promise<boolean> {
   return contributeContext().activations.get(HUB_MODULE_ID)
 }
 
-/** One pass for the job-queue tick (and the e2e harness trigger); one at a time per process. */
-export const shareTick: () => Promise<ShareTickResult | null> = oneAtATime(async () => {
+/** When this process last pulled the makers' statuses (pull.ts: at most every 30 minutes per process). */
+const pullClock = newPullClock()
+
+/**
+ * One pass for the job-queue tick (and the e2e harness trigger); one at a time per process: the push,
+ * then the makers' statuses pulled back (applied to the board with the live contribute store, each
+ * status change a kernel event without a person: the makers did it on the central board).
+ */
+export const shareTick: () => Promise<(ShareTickResult & { pull: PullResult }) | null> = oneAtATime(async () => {
   if (await isHubInstall()) return null
-  const out = await runShareTick(await shareDeps())
-  if (out.claimed > 0) console.info('[contribute.share] tick', out)
+  const ctx = contributeContext()
+  const deps = await shareDeps()
+  const out = await runSharePass({
+    ...deps,
+    contributions: dbContributeStore(contributeDb(ctx)),
+    emit: (type, payload) => ctx.events.emit(type, payload),
+    log: { debug: (m) => console.debug(m), info: (m) => console.info(m) },
+    pullClock,
+  })
+  if (out.claimed > 0 || out.pull.applied > 0) console.info('[contribute.share] tick', out)
   return out
 })

@@ -3,6 +3,7 @@ import { drizzle } from 'drizzle-orm/postgres-js'
 import postgres from 'postgres'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { dbContributeStore, type ContributeDb } from '../db-store'
+import { applyOwnMigrations } from '../test-migrations'
 import { dbShareStore } from './db-store'
 
 /**
@@ -22,6 +23,7 @@ describe.skipIf(!url)('contribute share store (Postgres)', () => {
   beforeAll(async () => {
     sql = postgres(url!, { prepare: false, max: 2, onnotice: () => {} })
     db = drizzle(sql) as unknown as ContributeDb
+    await applyOwnMigrations(sql)
     ;[saved] = await sql`select enabled, install_id, registered_at, revoked_at, last_error from contribute_share_settings where id = 1`
   })
 
@@ -36,7 +38,7 @@ describe.skipIf(!url)('contribute share store (Postgres)', () => {
     const id = randomUUID()
     ids.push(id)
     const at = new Date()
-    return { id, title: `share-pg ${id}`, kind: 'idea' as const, area: 'drive' as const, status: 'requested' as const, authorId: 'share-pg-ana', note: null, createdAt: at, updatedAt: at, shippedAt: null }
+    return { id, title: `share-pg ${id}`, kind: 'idea' as const, area: 'drive' as const, status: 'requested' as const, authorId: 'share-pg-ana', note: null, createdAt: at, updatedAt: at, shippedAt: null, makersVersion: null, makersNote: null, makersUpdatedAt: null }
   }
 
   it('settings: one row; enable, identity, registration, revocation', async () => {
@@ -136,5 +138,28 @@ describe.skipIf(!url)('contribute share store (Postgres)', () => {
     const counts = await share.counts()
     expect(counts.failed).toBeGreaterThanOrEqual(1)
     expect(counts.lastError?.message).toBeTruthy()
+  })
+
+  it("the makers' status pulled back: stored on the proposal; adopting the hub's hash keeps the row due, never revives an excluded one", async () => {
+    const share = dbShareStore(db)
+    const store = dbContributeStore(db)
+    await share.setEnabled(true, new Date())
+    const a = row()
+    await store.insert(a)
+    await sql`update contribute_outbox set state = 'sent', last_sent_hash = 'old', next_attempt_at = '2100-01-01' where contribution_id = ${a.id}`
+
+    const setAt = new Date('2026-11-10T12:00:00Z')
+    const at = new Date()
+    await store.update(a.id, { status: 'shipped', shippedAt: at, makersVersion: 'v0.5.90', makersNote: 'In it.', makersUpdatedAt: setAt, updatedAt: at })
+    expect(await store.get(a.id)).toMatchObject({ status: 'shipped', makersVersion: 'v0.5.90', makersNote: 'In it.', makersUpdatedAt: setAt })
+    await share.adoptHubHash(a.id, 'new')
+    expect(await share.entry(a.id)).toMatchObject({ state: 'scrubbed', lastSentHash: 'new' })
+
+    await share.exclude(a.id, at)
+    await share.adoptHubHash(a.id, 'newer')
+    expect(await share.entry(a.id)).toMatchObject({ state: 'excluded', lastSentHash: 'new' })
+    // The columns' checks (migrations/0001_makers_status.sql).
+    await expect(store.update(a.id, { makersVersion: '', updatedAt: at })).rejects.toThrow()
+    await expect(store.update(a.id, { makersNote: 'x'.repeat(1001), updatedAt: at })).rejects.toThrow()
   })
 })

@@ -83,6 +83,12 @@ export type ShareStore = {
    * state stays and it is due again at once.
    */
   markSent(id: string, hash: string, at: Date, claimToken: Date): Promise<void>
+  /**
+   * The hub already has this payload without a send: the makers set the status there and it was
+   * pulled back (pull.ts). Only the hash moves (a live or sent row); the row stays due, so the next
+   * pass finds it `unchanged` instead of PUTting the same status back.
+   */
+  adoptHubHash(id: string, hash: string): Promise<void>
   /** Try again later (network, 5xx, 429, no AI provider yet). */
   markRetry(id: string, error: string, attempts: number, nextAttemptAt: Date, at: Date): Promise<void>
   /** Refused for good: pending/scrubbed → failed, no retry. An excluded row stays excluded. */

@@ -137,6 +137,10 @@ export function memoryShareStore(s: MemoryShareState): ShareStore {
         ...(untouched ? { state: 'sent' as const, updatedAt: at } : { nextAttemptAt: at }),
       })
     },
+    async adoptHubHash(id, hash) {
+      const e = s.outbox.get(id)
+      if (e && (e.state === 'pending' || e.state === 'scrubbed' || e.state === 'sent')) patch(id, { lastSentHash: hash })
+    },
     async markRetry(id, lastError, attempts, nextAttemptAt, at) {
       if (s.outbox.has(id)) patch(id, { lastError, attempts, nextAttemptAt, updatedAt: at })
     },

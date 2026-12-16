@@ -1,5 +1,5 @@
 import type { OutboxEntry, OutboxState, ShareSettings, ShareStore } from './store'
-import { desc, eq, inArray, isNotNull, sql } from 'drizzle-orm'
+import { and, desc, eq, inArray, isNotNull, sql } from 'drizzle-orm'
 import type { ContributeDb } from '../db-store'
 import { contributeOutbox as outbox, contributeShareSettings as settingsTable } from '../schema'
 
@@ -142,6 +142,12 @@ export function dbShareStore(db: ContributeDb): ShareStore {
           updatedAt: sql`CASE WHEN ${untouched} THEN ${at.toISOString()}::timestamptz ELSE ${outbox.updatedAt} END`,
         })
         .where(eq(outbox.contributionId, id))
+    },
+    async adoptHubHash(id, hash) {
+      await db
+        .update(outbox)
+        .set({ lastSentHash: hash })
+        .where(and(eq(outbox.contributionId, id), inArray(outbox.state, ['pending', 'scrubbed', 'sent'])))
     },
     markRetry: (id, lastError, attempts, nextAttemptAt, at) => patchRow(id, { lastError, attempts, nextAttemptAt, updatedAt: at }),
     async markFailed(id, lastError, at) {

@@ -12,6 +12,12 @@ export type Contribution = {
   createdAt: Date
   updatedAt: Date
   shippedAt: Date | null
+  /** The eigenEnterprise makers' status from the central board (share/pull.ts): the release it shipped in. */
+  makersVersion: string | null
+  /** The makers' note (this company's own is `note`). */
+  makersNote: string | null
+  /** When the makers set the status last applied here; null = never. */
+  makersUpdatedAt: Date | null
 }
 
 export type ContributionWithVotes = Contribution & {
@@ -24,6 +30,9 @@ export type ContributionPatch = {
   status?: ContributionStatus
   note?: string | null
   shippedAt?: Date | null
+  makersVersion?: string | null
+  makersNote?: string | null
+  makersUpdatedAt?: Date | null
   updatedAt: Date
 }
 

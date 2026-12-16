@@ -3,10 +3,11 @@ import { drizzle } from 'drizzle-orm/postgres-js'
 import postgres from 'postgres'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { dbContributeStore, type ContributeDb } from './db-store'
+import { applyOwnMigrations } from './test-migrations'
 
 /**
  * The DB store against real Postgres (the test DB, :5433). Needs DATABASE_URL
- * with migrations applied (0121); skipped without it.
+ * with migrations applied (0121) — the module's own (migrations/) are applied here; skipped without it.
  */
 
 const url = process.env.DATABASE_URL?.trim()
@@ -16,9 +17,10 @@ describe.skipIf(!url)('contributions store (Postgres)', () => {
   let db: ContributeDb
   const ids: string[] = []
 
-  beforeAll(() => {
+  beforeAll(async () => {
     sql = postgres(url!, { prepare: false, max: 2, onnotice: () => {} })
     db = drizzle(sql) as unknown as ContributeDb
+    await applyOwnMigrations(sql)
   })
 
   afterAll(async () => {
@@ -41,6 +43,9 @@ describe.skipIf(!url)('contributions store (Postgres)', () => {
       createdAt: at,
       updatedAt: at,
       shippedAt: over.status === 'shipped' ? at : null,
+      makersVersion: null,
+      makersNote: null,
+      makersUpdatedAt: null,
     }
   }
 

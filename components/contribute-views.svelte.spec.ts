@@ -20,6 +20,7 @@ const local: ContributionDto = {
   createdAt: '2026-11-01T10:00:00Z',
   updatedAt: '2026-11-01T10:00:00Z',
   shippedAt: null,
+  makers: null,
 }
 
 const hub = (over: Partial<HubProposalDto>): HubProposalDto => ({

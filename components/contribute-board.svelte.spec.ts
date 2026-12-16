@@ -27,6 +27,7 @@ const dto = (over: Partial<ContributionDto>): ContributionDto => ({
   createdAt: '2026-11-01T10:00:00Z',
   updatedAt: '2026-11-01T10:00:00Z',
   shippedAt: null,
+  makers: null,
   ...over,
 })
 
@@ -84,6 +85,41 @@ describe('contribute-board.svelte', () => {
     render(ContributeBoard, { proposals, canManage: false, sharing: null, client: { vote: vi.fn(), update: vi.fn(), sentPayload: vi.fn(), dontShare: vi.fn(), list }, onchanged: vi.fn(async () => {}) })
     await page.getByTestId('contribute-tab-shipped').click()
     await expect.element(page.getByRole('alert')).toHaveTextContent('sign in first')
+  })
+
+  it("a wish the eigenEnterprise makers shipped says the release, and their note shows (pulled from the central board)", async () => {
+    const makers = { version: 'v0.5.90', note: 'Thanks — it is in.', updatedAt: '2026-11-06T10:00:00Z' }
+    const shippedByMakers = dto({ id: 'e', title: 'CSV export', status: 'shipped', shippedAt: '2026-11-06T10:00:00Z', makers })
+    const list = vi.fn(async () => ({ proposals: [shippedByMakers, shippedOne], canManage: false, sharing: null, hub: null }))
+    render(ContributeBoard, { proposals, canManage: false, sharing: null, client: { vote: vi.fn(), update: vi.fn(), sentPayload: vi.fn(), dontShare: vi.fn(), list }, onchanged: vi.fn(async () => {}) })
+    await page.getByTestId('contribute-tab-shipped').click()
+    await expect.element(page.getByTestId('contribute-shipped-in')).toHaveTextContent('Shipped in v0.5.90')
+    // Only the one with a release from the makers; the other reads plain Shipped.
+    expect(page.getByTestId('contribute-shipped-in').elements()).toHaveLength(1)
+    await expect.element(page.getByTestId('contribute-makers-note')).toHaveTextContent('From the eigenEnterprise makers: Thanks — it is in.')
+  })
+
+  it('…and in German', async () => {
+    setLocale('de')
+    try {
+      const shippedByMakers = dto({ id: 'e', status: 'shipped', shippedAt: '2026-11-06T10:00:00Z', makers: { version: 'v0.5.90', note: 'Ist drin.', updatedAt: '2026-11-06T10:00:00Z' } })
+      const list = vi.fn(async () => ({ proposals: [shippedByMakers], canManage: false, sharing: null, hub: null }))
+      render(ContributeBoard, { proposals, canManage: false, sharing: null, client: { vote: vi.fn(), update: vi.fn(), sentPayload: vi.fn(), dontShare: vi.fn(), list }, onchanged: vi.fn(async () => {}) })
+      await page.getByTestId('contribute-tab-shipped').click()
+      await expect.element(page.getByTestId('contribute-shipped-in')).toHaveTextContent('Ausgeliefert in v0.5.90')
+      await expect.element(page.getByTestId('contribute-makers-note')).toHaveTextContent('Von den eigenEnterprise-Machern: Ist drin.')
+    } finally {
+      setLocale('en')
+    }
+  })
+
+  it('the makers’ release shows under the status for the owner/admins too', async () => {
+    const shippedByMakers = dto({ id: 'e', status: 'shipped', shippedAt: '2026-11-06T10:00:00Z', makers: { version: 'v0.5.90', note: null, updatedAt: '2026-11-06T10:00:00Z' } })
+    const list = vi.fn(async () => ({ proposals: [shippedByMakers], canManage: true, sharing: null, hub: null }))
+    render(ContributeBoard, { proposals, canManage: true, sharing: null, client: { vote: vi.fn(), update: vi.fn(), sentPayload: vi.fn(), dontShare: vi.fn(), list }, onchanged: vi.fn(async () => {}) })
+    await page.getByTestId('contribute-tab-shipped').click()
+    await expect.element(page.getByTestId('contribute-shipped-in')).toHaveTextContent('Shipped in v0.5.90')
+    expect(page.getByTestId('contribute-makers-note').elements()).toHaveLength(0)
   })
 
   it('votes, takes a vote back, and reloads the board', async () => {

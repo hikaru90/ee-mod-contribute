@@ -15,7 +15,7 @@ async function shared(f = fixture(), title = 'Dark mode please') {
 describe('contribute: propose', () => {
   it('a share lands as Requested with the author’s +1, a kernel event and the author’s name', async () => {
     const { f, p } = await shared()
-    expect(p).toMatchObject({ title: 'Dark mode please', kind: 'idea', area: 'everywhere', status: 'requested', score: 1, myVote: 1, own: true, authorName: 'Ana Lind', note: null, shippedAt: null })
+    expect(p).toMatchObject({ title: 'Dark mode please', kind: 'idea', area: 'everywhere', status: 'requested', score: 1, myVote: 1, own: true, authorName: 'Ana Lind', note: null, shippedAt: null, makers: null })
     expect(f.events).toEqual([{ type: 'contribute.proposed', principalId: 'ana', payload: { id: p.id, title: 'Dark mode please', kind: 'idea', area: 'everywhere' } }])
   })
 

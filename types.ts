@@ -44,7 +44,15 @@ export type ContributionDto = {
   createdAt: string
   updatedAt: string
   shippedAt: string | null
+  /**
+   * What the eigenEnterprise makers set on the central board, pulled back (share/pull.ts); null when
+   * they never did. `version` is the release it shipped in ("Shipped in v0.5.90").
+   */
+  makers: MakersStatus | null
 }
+
+/** The makers' word on a shared wish, as the central board gave it. */
+export type MakersStatus = { version: string | null; note: string | null; updatedAt: string }
 
 /** What the judge read from a draft, and the same request already on the board if any. */
 export type ContributionCheck = {

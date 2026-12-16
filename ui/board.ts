@@ -22,3 +22,8 @@ export function tabCounts(proposals: readonly ContributionDto[]): Record<BoardTa
 export function nextVote(current: -1 | 0 | 1, clicked: -1 | 1): -1 | 0 | 1 {
   return current === clicked ? 0 : clicked
 }
+
+/** The release a shipped wish went out in, as the eigenEnterprise makers said ("Shipped in v0.5.90"); null otherwise. */
+export function shippedIn(p: Pick<ContributionDto, 'status' | 'makers'>): string | null {
+  return p.status === 'shipped' ? (p.makers?.version ?? null) : null
+}
