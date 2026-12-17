@@ -65,6 +65,7 @@ function setup(opts: { hub?: HubConfig; scrub?: (t: string) => Promise<ScrubResu
         return { summary: 'Drive upload fails for large files.', language: 'en', removed: ['person', 'url'] }
       }),
     appVersion: '0.5.9',
+    companyName: async () => 'Acme Robotics',
     now: f.now,
   }
   const propose = (title = TITLE) => shareProposal(f.deps, 'ana', { title, kind: 'bug', area: 'drive' })
@@ -72,7 +73,7 @@ function setup(opts: { hub?: HubConfig; scrub?: (t: string) => Promise<ScrubResu
 }
 
 describe('share worker', () => {
-  it('first send: makes the key, registers, scrubs, PUTs exactly the contract fields — never the title or a name', async () => {
+  it('first send: makes the key, registers, scrubs, PUTs exactly the contract fields with the company name — never the title or a person\'s name', async () => {
     const s = setup()
     const p = await s.propose()
     const out = await runShareTick(s.deps)
@@ -83,7 +84,7 @@ describe('share worker', () => {
     expect(put).toMatchObject({ method: 'PUT', path: `/api/hub/contributions/${p.id}` })
     const body = JSON.parse(put.body)
     expect(Object.keys(body).sort()).toEqual([...HUB_CONTRIBUTION_KEYS].sort())
-    expect(hubContributionV1.parse(body)).toMatchObject({ remote_id: p.id, summary: 'Drive upload fails for large files.', score: 1, created_day: '2026-11-10' })
+    expect(hubContributionV1.parse(body)).toMatchObject({ remote_id: p.id, summary: 'Drive upload fails for large files.', score: 1, created_day: '2026-11-10', company_name: 'Acme Robotics' })
     for (const leak of ['Ana', 'kindred', 'https://', 'ana']) expect(put.body).not.toContain(leak)
     expect(s.scrubbed).toEqual([TITLE])
     expect(await s.f.share.settings()).toMatchObject({ installId: s.keys.key!.installId, lastError: null })

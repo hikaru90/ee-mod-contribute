@@ -68,6 +68,7 @@ function setup(opts: { sharing?: boolean } = {}) {
     transport: () => hub.transport,
     scrub: async () => ({ summary: 'Export the board as CSV.', language: 'en', removed: [] }),
     appVersion: '0.5.89',
+    companyName: async () => 'Acme Robotics',
     now: f.now,
     emit: async (type, payload) => {
       events.push({ type, payload })

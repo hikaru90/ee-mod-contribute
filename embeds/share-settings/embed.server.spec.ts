@@ -53,6 +53,7 @@ function shareDeps(): ShareDeps {
       throw new Error('no scrub in this spec')
     },
     appVersion: '0.5.9',
+    companyName: async () => 'Acme Robotics',
     now: f.now,
     providerReady: async () => true,
   }

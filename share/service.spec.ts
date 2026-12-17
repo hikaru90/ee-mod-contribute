@@ -28,6 +28,7 @@ function setup(opts: { hub?: HubConfig; providerReady?: boolean } = {}) {
     },
     scrub: async () => ({ summary: 'Search inside Drive files.', language: 'de', removed: ['person'] }),
     appVersion: '0.5.9',
+    companyName: async () => 'Acme Robotics',
     now: f.now,
     providerReady: async () => opts.providerReady ?? true,
   }

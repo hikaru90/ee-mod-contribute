@@ -128,14 +128,14 @@ export type SentView = {
   sentAt: string | null
 }
 
-/** "Show what was sent": the exact payload, never the title or a name. */
+/** "Show what was sent": the exact payload, never the title or a person's name. */
 export async function sentPayload(d: ShareDeps, actor: BoardManager, rawId: unknown): Promise<SentView> {
   manager(actor)
   const id = parseId(rawId)
   const c = await d.contributions.get(id)
   if (!c) throw new ContributeError('not_found', 'proposal not found')
   const e = await d.share.entry(id)
-  const payload = e?.summary && e.language ? toHubPayload(c, { summary: e.summary, language: e.language }, d.appVersion) : null
+  const payload = e?.summary && e.language ? toHubPayload(c, { summary: e.summary, language: e.language }, d.appVersion, await d.companyName()) : null
   return {
     sharing: itemView(e),
     payload,

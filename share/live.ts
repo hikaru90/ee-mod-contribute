@@ -62,6 +62,7 @@ export function shareDeps(): Promise<ShareDeps> {
       transport: (origin) => fetchHubTransport(origin),
       scrub,
       appVersion: install.appVersion,
+      companyName: () => install.company.name(),
       now: () => new Date(),
       providerReady: () => install.company.providerReady(),
     }

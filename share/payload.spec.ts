@@ -16,8 +16,8 @@ const row = (over: Partial<PayloadSource> = {}): PayloadSource => ({
 const scrubbed = { summary: 'Uploading a folder to Drive fails for large files.', language: 'de' }
 
 describe('toHubPayload', () => {
-  it('builds exactly the contract fields: net score, UTC days, never a timestamp', () => {
-    const p = toHubPayload(row(), scrubbed, '0.5.9')
+  it('builds exactly the contract fields: net score, UTC days, the company name, never a timestamp', () => {
+    const p = toHubPayload(row(), scrubbed, '0.5.9', '  Acme Robotics ')
     expect(Object.keys(p).sort()).toEqual([...HUB_CONTRIBUTION_KEYS].sort())
     expect(p).toEqual({
       v: 1,
@@ -31,27 +31,34 @@ describe('toHubPayload', () => {
       app_version: '0.5.9',
       created_day: '2026-11-12',
       shipped_day: '2026-11-13',
+      company_name: 'Acme Robotics',
     })
+  })
+
+  it('sends no company name when the company has none set', () => {
+    const p = toHubPayload(row(), scrubbed, '0.5.9', null)
+    expect('company_name' in JSON.parse(payloadBody(p))).toBe(false)
+    expect('company_name' in JSON.parse(payloadBody(toHubPayload(row(), scrubbed, '0.5.9', '   ')))).toBe(false)
   })
 
   it('carries no author, title, note, votes or exact time even when the row has them', () => {
     const withExtras = { ...row({ shippedAt: null, status: 'requested' }), title: 'Ana: my link https://kindred.example', authorId: 'ana', note: 'x', votes: new Map([['ana', 1]]) }
-    const p = toHubPayload(withExtras as PayloadSource, scrubbed, '0.5.9')
+    const p = toHubPayload(withExtras as PayloadSource, scrubbed, '0.5.9', null)
     const body = payloadBody(p)
     for (const leak of ['Ana', 'kindred', 'ana', 'T23:59']) expect(body).not.toContain(leak)
     expect(p.shipped_day).toBeNull()
   })
 
   it('fails loud when the result breaks the contract (an empty summary, a bad version)', () => {
-    expect(() => toHubPayload(row(), { summary: '', language: 'de' }, '0.5.9')).toThrow()
-    expect(() => toHubPayload(row(), scrubbed, '')).toThrow()
-    expect(() => toHubPayload(row({ id: 'not-a-uuid' }), scrubbed, '0.5.9')).toThrow()
+    expect(() => toHubPayload(row(), { summary: '', language: 'de' }, '0.5.9', null)).toThrow()
+    expect(() => toHubPayload(row(), scrubbed, '', null)).toThrow()
+    expect(() => toHubPayload(row({ id: 'not-a-uuid' }), scrubbed, '0.5.9', null)).toThrow()
   })
 })
 
 describe('payloadHash', () => {
   it('is stable for the same payload and changes with any field', () => {
-    const a = toHubPayload(row(), scrubbed, '0.5.9')
+    const a = toHubPayload(row(), scrubbed, '0.5.9', null)
     expect(payloadHash(a)).toBe(payloadHash({ ...a }))
     expect(payloadHash(a)).toMatch(/^[0-9a-f]{64}$/)
     expect(payloadHash({ ...a, score: 5 })).not.toBe(payloadHash(a))
@@ -59,7 +66,7 @@ describe('payloadHash', () => {
   })
 
   it('does not depend on key order (the body is canonical)', () => {
-    const a = toHubPayload(row(), scrubbed, '0.5.9')
+    const a = toHubPayload(row(), scrubbed, '0.5.9', null)
     const reversed = Object.fromEntries(Object.entries(a).reverse()) as typeof a
     expect(payloadBody(reversed)).toBe(payloadBody(a))
     expect(payloadHash(reversed)).toBe(payloadHash(a))

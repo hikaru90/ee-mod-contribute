@@ -19,6 +19,7 @@ export const SHARED_FIELDS: Record<keyof HubContributionV1, () => string> = {
   app_version: m.contribute_field_app_version,
   created_day: m.contribute_field_created_day,
   shipped_day: m.contribute_field_shipped_day,
+  company_name: m.contribute_field_company_name,
 }
 
 /** What never leaves the company. */

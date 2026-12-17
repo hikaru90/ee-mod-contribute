@@ -62,6 +62,8 @@ export type ShareWorkerDeps = {
   /** The scrub on the company's AI provider (scrub.ts behind the gateway). */
   scrub: (title: string) => Promise<ScrubResult>
   appVersion: string
+  /** The company's name from Settings (null when unset); sent with every wish. */
+  companyName: () => Promise<string | null>
   now: () => Date
   newKey?: () => InstallKey
 }
@@ -232,7 +234,7 @@ async function processRow(d: ShareWorkerDeps, hub: HubTransport, key: InstallKey
 
   let payload
   try {
-    payload = toHubPayload(c, scrubbed, d.appVersion)
+    payload = toHubPayload(c, scrubbed, d.appVersion, await d.companyName())
   } catch (err) {
     await d.share.markFailed(id, `The payload broke the contract: ${err instanceof Error ? err.message : String(err)}`.slice(0, 400), d.now())
     return 'failed'

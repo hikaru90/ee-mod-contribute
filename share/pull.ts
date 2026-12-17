@@ -158,9 +158,9 @@ function parseReply(text: string): HubStatusesV1 {
 }
 
 /** The hash of the payload the hub would get for this proposal now, or null when it was never scrubbed. */
-function hashFor(d: PullDeps, c: ContributionWithVotes, scrubbed: { summary: string | null; language: string | null }): string | null {
+async function hashFor(d: PullDeps, c: ContributionWithVotes, scrubbed: { summary: string | null; language: string | null }): Promise<string | null> {
   if (!scrubbed.summary || !scrubbed.language) return null
-  return payloadHash(toHubPayload(c, { summary: scrubbed.summary, language: scrubbed.language }, d.appVersion))
+  return payloadHash(toHubPayload(c, { summary: scrubbed.summary, language: scrubbed.language }, d.appVersion, await d.companyName()))
 }
 
 async function applyStatus(d: PullDeps, s: HubStatus): Promise<'applied' | 'unchanged' | 'unknown'> {
@@ -175,14 +175,14 @@ async function applyStatus(d: PullDeps, s: HubStatus): Promise<'applied' | 'unch
 
   const entry = await d.share.entry(id)
   // The hub had exactly this proposal's current payload: after applying, it has the new one too.
-  const inSync = entry !== null && entry.state === 'sent' && entry.lastSentHash !== null && entry.lastSentHash === hashFor(d, c, entry)
+  const inSync = entry !== null && entry.state === 'sent' && entry.lastSentHash !== null && entry.lastSentHash === (await hashFor(d, c, entry))
 
   const at = d.now()
   const shippedAt = s.status === 'shipped' ? (c.status === 'shipped' ? c.shippedAt : at) : null
   const patch = { status: s.status, shippedAt, makersVersion: s.version, makersNote: s.note, makersUpdatedAt: setAt, updatedAt: at }
   await d.contributions.update(id, patch)
   if (inSync) {
-    const hash = hashFor(d, { ...c, ...patch }, entry)
+    const hash = await hashFor(d, { ...c, ...patch }, entry)
     if (hash) await d.share.adoptHubHash(id, hash)
   }
   if (s.status !== c.status) {
