@@ -92,14 +92,14 @@ export type ShareOwner = { id: string; isOwner: boolean }
  * either way, and a failed deletion throws with the hub's reason.
  */
 export async function setSharing(d: ShareDeps, actor: ShareOwner, input: { enabled: boolean; withdraw: boolean }): Promise<void> {
-  if (!actor.isOwner) throw new ContributeError('forbidden', 'only the owner decides whether proposals are shared')
-  if (input.enabled && input.withdraw) throw new ContributeError('invalid', 'withdraw goes with turning sharing off')
+  if (!actor.isOwner) throw new ContributeError('forbidden', 'contribute_err_share_owner_only')
+  if (input.enabled && input.withdraw) throw new ContributeError('invalid', 'contribute_err_withdraw_needs_off')
   await d.share.setEnabled(input.enabled, d.now())
   if (input.withdraw) {
     try {
       await withdrawEverything(d)
     } catch (err) {
-      throw new ContributeError('upstream', `Sharing is off. ${err instanceof Error ? err.message : String(err)}`)
+      throw new ContributeError('upstream', 'contribute_err_sharing_off', { detail: err instanceof Error ? err.message : String(err) })
     }
   }
 }
@@ -107,14 +107,14 @@ export async function setSharing(d: ShareDeps, actor: ShareOwner, input: { enabl
 export type BoardManager = { id: string; canManage: boolean }
 
 const manager = (actor: BoardManager) => {
-  if (!actor.canManage) throw new ContributeError('forbidden', 'only the owner and admins see and change sharing')
+  if (!actor.canManage) throw new ContributeError('forbidden', 'contribute_err_share_manage_only')
 }
 
 /** "Don't share": never sent, or withdrawn from the central board if it was. */
 export async function dontShare(d: ShareDeps, actor: BoardManager, rawId: unknown): Promise<ShareItemView> {
   manager(actor)
   const id = parseId(rawId)
-  if (!(await d.contributions.get(id))) throw new ContributeError('not_found', 'proposal not found')
+  if (!(await d.contributions.get(id))) throw new ContributeError('not_found', 'contribute_err_not_found')
   await d.share.exclude(id, d.now())
   return itemView(await d.share.entry(id))
 }
@@ -133,7 +133,7 @@ export async function sentPayload(d: ShareDeps, actor: BoardManager, rawId: unkn
   manager(actor)
   const id = parseId(rawId)
   const c = await d.contributions.get(id)
-  if (!c) throw new ContributeError('not_found', 'proposal not found')
+  if (!c) throw new ContributeError('not_found', 'contribute_err_not_found')
   const e = await d.share.entry(id)
   const payload = e?.summary && e.language ? toHubPayload(c, { summary: e.summary, language: e.language }, d.appVersion, await d.companyName()) : null
   return {

@@ -114,5 +114,5 @@ export async function judgeProposal(
       console.warn('[contribute.judge] attempt failed', { attempt, error: lastError.slice(0, 200) })
     }
   }
-  throw new ContributeError('upstream', `${JUDGE_FAILED_MESSAGE}. (The check failed ${JUDGE_MAX_ATTEMPTS} times: ${lastError})`)
+  throw new ContributeError('upstream', 'contribute_err_judge_failed', { attempts: JUDGE_MAX_ATTEMPTS, detail: String(lastError) })
 }

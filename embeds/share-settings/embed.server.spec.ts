@@ -11,7 +11,10 @@ import { bindPageActions, bindPageHost, type PageReportContext } from 'eigen-sdk
 import { HUB_NOT_CONFIGURED } from '../../share/hub'
 import { memoryInstallKeyStore } from '../../share/identity'
 import { fixture } from '../../test-fixtures'
+import { bindTestReaderLocale } from 'eigen-sdk/official/test-kernel'
 import { actions, load } from './+embed.server'
+
+bindTestReaderLocale('en', { people: { 'u-de': 'de' } })
 
 /** The SDK page host as the core binds it (official-sdk.ts), in miniature: the member's role, the error shapes. */
 const report = (error: string, ctx: Omit<PageReportContext, 'plain'>) => ({
@@ -110,6 +113,7 @@ describe('contribute.share-settings embed (Settings → Company, plan/contribute
   it.each(['member', null])('a %s gets 403 — the card and the switch', async (role) => {
     roleMock.mockResolvedValue(role)
     await expect(load(ev())).rejects.toMatchObject({ status: 403 })
-    await expect(actions.setSharing!(ev(sharingForm('off')))).rejects.toMatchObject({ status: 403 })
+    await expect(actions.setSharing!(ev(sharingForm('off')))).rejects.toMatchObject({ status: 403, body: { message: 'Only the owner or an admin can change the company name and logo.' } })
+    await expect(load(ev(undefined, { id: 'u-de' }))).rejects.toMatchObject({ status: 403, body: { message: 'Nur die Inhaberin oder der Inhaber oder ein Admin kann Firmenname und Logo ändern.' } })
   })
 })

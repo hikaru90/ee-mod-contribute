@@ -4,7 +4,7 @@ import {
   CONTRIBUTION_KINDS,
   CONTRIBUTION_NOTE_MAX_LENGTH,
   CONTRIBUTION_STATUSES, type ContributionDto, type ContributionStatus } from './types'
-import type { ToolContext, ToolDescriptor } from 'eigen-sdk/official'
+import { toolLocale, type ToolContext, type ToolDescriptor } from 'eigen-sdk/official'
 import { isAdmin, liveHub, type HubLister } from './context'
 import { ContributeError } from './errors'
 import { CONTRIBUTE_MODULE_ID } from './manifest'
@@ -63,8 +63,8 @@ const voteInput = z
   .strict()
 
 /** The person a proposal or vote belongs to: a human principal (the brain acting as one included). */
-function personOf(ctx: ToolContext, what: string): string {
-  if (ctx.principal.kind !== 'human') throw new ContributeError('forbidden', `A person ${what}, not the agent on its own.`)
+function personOf(ctx: ToolContext, what: 'contribute_err_person_proposes' | 'contribute_err_person_votes'): string {
+  if (ctx.principal.kind !== 'human') throw new ContributeError('forbidden', what)
   return ctx.principal.id
 }
 
@@ -87,6 +87,18 @@ async function liveActor(ctx: ToolContext): Promise<ContributeActor> {
   return { id: ctx.principal.id, kind: 'human', canManage: await isAdmin(ctx.principal.id) }
 }
 
+/** A contribute tool in the caller's language: its refusals are written for whoever asked (toolLocale). */
+const answer =
+  <T>(run: (ctx: ToolContext, input: unknown) => Promise<T>) =>
+  async (ctx: ToolContext, input: unknown): Promise<T> => {
+    try {
+      return await run(ctx, input)
+    } catch (err) {
+      if (err instanceof ContributeError) throw err.in(await toolLocale(ctx))
+      throw err
+    }
+  }
+
 const viewer = (ctx: ToolContext) => (ctx.principal.kind === 'human' ? ctx.principal.id : null)
 
 export function createContributeTools(
@@ -108,7 +120,7 @@ export function createContributeTools(
       auditClass: 'read',
       inputSchema: listInput,
       permission: { roles: ['admin', 'member', 'agent'] },
-      handler: async (ctx, input) => {
+      handler: answer(async (ctx, input) => {
         const i = listInput.parse(input)
         const statuses = listStatuses(i.status)
         const proposals = await listProposals(await deps(), viewer(ctx), statuses)
@@ -116,7 +128,7 @@ export function createContributeTools(
         const listHub = await hub()
         if (listHub === null || !(await actor(ctx)).canManage) return { proposals }
         return { proposals, allInstalls: await listHub(statuses) }
-      },
+      }),
     },
     {
       name: 'contribute.get',
@@ -125,7 +137,7 @@ export function createContributeTools(
       auditClass: 'read',
       inputSchema: getInput,
       permission: { roles: ['admin', 'member', 'agent'] },
-      handler: async (ctx, input) => getProposal(await deps(), viewer(ctx), getInput.parse(input).id),
+      handler: answer(async (ctx, input) => getProposal(await deps(), viewer(ctx), getInput.parse(input).id)),
     },
     {
       name: 'contribute.propose',
@@ -136,10 +148,10 @@ export function createContributeTools(
       activity: (input: { title?: string }) => `Proposed “${input.title ?? 'an improvement'}”`,
       inputSchema: proposeInput,
       permission: { roles: ['admin', 'member', 'agent'] },
-      handler: async (ctx, input) => {
+      handler: answer(async (ctx, input) => {
         const i = proposeInput.parse(input)
-        return shareProposal(await deps(), personOf(ctx, 'proposes an improvement'), i)
-      },
+        return shareProposal(await deps(), personOf(ctx, 'contribute_err_person_proposes'), i)
+      }),
     },
     {
       name: 'contribute.vote',
@@ -150,10 +162,10 @@ export function createContributeTools(
       activity: (_input: unknown, output: ContributionDto | undefined) => `Voted on ${output ? `“${output.title}”` : 'a proposal'}`,
       inputSchema: voteInput,
       permission: { roles: ['admin', 'member', 'agent'] },
-      handler: async (ctx, input) => {
+      handler: answer(async (ctx, input) => {
         const i = voteInput.parse(input)
-        return voteProposal(await deps(), personOf(ctx, 'votes'), i.id, i.direction)
-      },
+        return voteProposal(await deps(), personOf(ctx, 'contribute_err_person_votes'), i.id, i.direction)
+      }),
     },
     {
       name: 'contribute.update',
@@ -167,10 +179,10 @@ export function createContributeTools(
       },
       inputSchema: updateInput,
       permission: { roles: ['admin', 'member', 'agent'] },
-      handler: async (ctx, input) => {
+      handler: answer(async (ctx, input) => {
         const i = updateInput.parse(input)
         return updateProposal(await deps(), await actor(ctx), i.id, { status: i.status, note: i.note })
-      },
+      }),
     },
   ]
 }

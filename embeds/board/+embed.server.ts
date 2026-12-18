@@ -1,4 +1,6 @@
 import { error } from '@sveltejs/kit'
+import { readerLocale } from 'eigen-sdk/official'
+import { contributeMessages } from '../../messages'
 import { OPEN_STATUSES } from '../../types'
 import type { PageServerLoad } from 'eigen-sdk/official/ui/types'
 import { boardData, liveBoardSources } from '../../board-data'
@@ -16,9 +18,10 @@ import { CONTRIBUTE_DEPENDENCY } from '../../ui/board'
  * Only the open proposals load here (requested + in progress), for the hub too: the Shipped tab and
  * the hub's closed proposals are fetched from GET /api/contribute?status=… when someone opens them.
  */
-export const load: PageServerLoad = async ({ locals, depends }) => {
+export const load: PageServerLoad = async (event) => {
+  const { locals, depends } = event
   // The host page redirects a signed-out visitor to /login first; this never runs without a person.
-  if (!locals.user) throw error(401, 'Sign in to see the Make a wish board.')
+  if (!locals.user) throw error(401, contributeMessages.t('contribute_err_sign_in_board', await readerLocale(event)))
   // The board (and the top-bar composer) invalidate(CONTRIBUTE_DEPENDENCY) after a change: this
   // registers on the host page's load (loadEmbed runs in it), which reruns and hands the embed the
   // new board.

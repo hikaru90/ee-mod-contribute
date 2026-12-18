@@ -52,18 +52,18 @@ const newId = (d: ContributeDeps) => (d.newId ? d.newId() : randomUUID())
 // ── boundary parsing (fail loud with the constraint) ──────────────────────────
 
 export function parseTitle(value: unknown): string {
-  if (typeof value !== 'string') throw new ContributeError('invalid', 'title must be a string')
+  if (typeof value !== 'string') throw new ContributeError('invalid', 'contribute_err_title_string')
   const title = value.trim()
-  if (title.length === 0) throw new ContributeError('invalid', 'title must not be empty')
+  if (title.length === 0) throw new ContributeError('invalid', 'contribute_err_title_empty')
   if (title.length > CONTRIBUTION_MAX_LENGTH) {
-    throw new ContributeError('invalid', `title must be at most ${CONTRIBUTION_MAX_LENGTH} characters`)
+    throw new ContributeError('invalid', 'contribute_err_title_long', { max: CONTRIBUTION_MAX_LENGTH })
   }
   return title
 }
 
 function oneOf<T extends string>(list: readonly T[], field: string, value: unknown): T {
   if (typeof value === 'string' && (list as readonly string[]).includes(value)) return value as T
-  throw new ContributeError('invalid', `${field} must be one of ${list.join(', ')}`)
+  throw new ContributeError('invalid', 'contribute_err_one_of', { field, list: list.join(', ') })
 }
 
 export const parseKind = (v: unknown): ContributionKind => oneOf(CONTRIBUTION_KINDS, 'kind', v)
@@ -91,25 +91,25 @@ export function parseListStatus(value: unknown): readonly ContributionStatus[] {
 /** A note: a non-empty string up to the limit, or null to clear it. */
 export function parseNote(value: unknown): string | null {
   if (value === null) return null
-  if (typeof value !== 'string') throw new ContributeError('invalid', 'note must be a string, or null to clear it')
+  if (typeof value !== 'string') throw new ContributeError('invalid', 'contribute_err_note_string')
   const note = value.trim()
-  if (note.length === 0) throw new ContributeError('invalid', 'note must not be empty (send null to clear it)')
+  if (note.length === 0) throw new ContributeError('invalid', 'contribute_err_note_empty')
   if (note.length > CONTRIBUTION_NOTE_MAX_LENGTH) {
-    throw new ContributeError('invalid', `note must be at most ${CONTRIBUTION_NOTE_MAX_LENGTH} characters`)
+    throw new ContributeError('invalid', 'contribute_err_note_long', { max: CONTRIBUTION_NOTE_MAX_LENGTH })
   }
   return note
 }
 
 export function parseDirection(value: unknown): MyVote {
   if (value === -1 || value === 0 || value === 1) return value
-  throw new ContributeError('invalid', `direction must be -1, 0 or 1 (got ${JSON.stringify(value ?? null)})`)
+  throw new ContributeError('invalid', 'contribute_err_direction', { got: JSON.stringify(value ?? null) })
 }
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 
 export function parseId(value: unknown): string {
   if (typeof value !== 'string' || !UUID.test(value.trim())) {
-    throw new ContributeError('invalid', `id must be a proposal id (UUID), got ${JSON.stringify(value ?? null)}`)
+    throw new ContributeError('invalid', 'contribute_err_id', { got: JSON.stringify(value ?? null) })
   }
   return value.trim().toLowerCase()
 }
@@ -148,7 +148,7 @@ function boardOrder(a: ContributionWithVotes, b: ContributionWithVotes): number 
 
 async function view(d: ContributeDeps, id: string, viewerId: string | null): Promise<ContributionDto> {
   const row = await d.store.get(id)
-  if (!row) throw new ContributeError('not_found', 'proposal not found')
+  if (!row) throw new ContributeError('not_found', 'contribute_err_not_found')
   return toDto(row, await d.directory.names(), d.directory.formerLabel(), viewerId)
 }
 
@@ -220,8 +220,8 @@ export async function voteProposal(d: ContributeDeps, userId: string, rawId: unk
   const id = parseId(rawId)
   const direction = parseDirection(rawDirection)
   const row = await d.store.get(id)
-  if (!row || row.status === 'declined') throw new ContributeError('not_found', 'proposal not found')
-  if (row.status === 'shipped') throw new ContributeError('conflict', 'this proposal has shipped — voting is closed')
+  if (!row || row.status === 'declined') throw new ContributeError('not_found', 'contribute_err_not_found')
+  if (row.status === 'shipped') throw new ContributeError('conflict', 'contribute_err_vote_closed')
   await d.store.setVote(id, userId, direction)
   return view(d, id, userId)
 }
@@ -239,15 +239,15 @@ export async function updateProposal(
   rawId: unknown,
   patch: { status?: unknown; note?: unknown },
 ): Promise<ContributionDto> {
-  if (!actor.canManage) throw new ContributeError('forbidden', 'only the owner and admins manage the board')
+  if (!actor.canManage) throw new ContributeError('forbidden', 'contribute_err_manage_only')
   const id = parseId(rawId)
   const hasStatus = patch.status !== undefined
   const hasNote = patch.note !== undefined
-  if (!hasStatus && !hasNote) throw new ContributeError('invalid', 'nothing to change: send status and/or note')
+  if (!hasStatus && !hasNote) throw new ContributeError('invalid', 'contribute_err_nothing_to_change')
   const status = hasStatus ? parseStatus(patch.status) : undefined
   const note = hasNote ? parseNote(patch.note) : undefined
   const row = await d.store.get(id)
-  if (!row) throw new ContributeError('not_found', 'proposal not found')
+  if (!row) throw new ContributeError('not_found', 'contribute_err_not_found')
   const at = now(d)
   const shippedAt =
     status === undefined ? undefined : status === 'shipped' ? (row.status === 'shipped' ? row.shippedAt : at) : null

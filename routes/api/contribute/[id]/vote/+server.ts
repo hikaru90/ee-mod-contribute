@@ -4,6 +4,6 @@ import { voteProposal } from '../../../../../service'
 
 /** { direction: -1 | 0 | 1 } → { proposal }. */
 export const POST: RequestHandler = ({ locals, params, request }) =>
-  contributeRoute(locals.user, async (userId, d) => ({
+  contributeRoute({ request, locals }, async (userId, d) => ({
     proposal: await voteProposal(d, userId, params.id, (await readJson(request)).direction),
   }))

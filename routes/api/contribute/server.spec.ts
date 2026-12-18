@@ -12,10 +12,13 @@ const { boardData } = vi.hoisted(() => ({
 vi.mock('../../../board-data', () => ({ boardData, liveBoardSources: {} }))
 vi.mock('../../../live', () => ({ contributeDeps: async () => ({}) }))
 
+import { bindTestReaderLocale } from 'eigen-sdk/official/test-kernel'
 import { GET } from './+server'
 
+bindTestReaderLocale('en')
+
 const get = (query: string, user: { id: string } | null = { id: 'ana' }) =>
-  GET({ locals: { user }, url: new URL(`http://x/api/contribute${query}`) } as never) as Promise<Response>
+  GET({ request: new Request('http://x/api/contribute'), locals: { user }, url: new URL(`http://x/api/contribute${query}`) } as never) as Promise<Response>
 
 describe('GET /api/contribute', () => {
   it('defaults to the open proposals (requested + in progress)', async () => {

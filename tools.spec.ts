@@ -5,6 +5,10 @@ import { CONTRIBUTE_TOOL_NAMES } from './manifest'
 import { shareProposal } from './service'
 import { fixture } from './test-fixtures'
 import { createContributeTools } from './tools'
+import { bindTestReaderLocale } from 'eigen-sdk/official/test-kernel'
+
+// Ana reads German; everyone else (and the agent: the company) English.
+bindTestReaderLocale('en', { people: { ana: 'de' } })
 
 const agentCtx: ToolContext = { principal: { id: 'agent-1', kind: 'agent', roles: ['agent'] }, requestId: 'r1' }
 const humanCtx = (id: string): ToolContext => ({ principal: { id, kind: 'human', roles: ['admin'] }, requestId: 'r2' })
@@ -111,6 +115,8 @@ describe('contribute.* tools', () => {
     const voted = (await tools['contribute.vote'].handler(humanCtx('ben'), { id: a.id, direction: -1 })) as ContributionDto
     expect(voted.myVote).toBe(-1)
     await expect(tools['contribute.propose'].handler(agentCtx, { title: 'X', kind: 'idea', area: 'everywhere' })).rejects.toMatchObject({ code: 'forbidden' })
-    await expect(tools['contribute.vote'].handler(agentCtx, { id: a.id, direction: 1 })).rejects.toMatchObject({ code: 'forbidden' })
+    await expect(tools['contribute.vote'].handler(agentCtx, { id: a.id, direction: 1 })).rejects.toMatchObject({ code: 'forbidden', message: 'A person votes, not the agent on its own.' })
+    // A refusal is written in the caller's language (toolLocale).
+    await expect(tools['contribute.vote'].handler(humanCtx('ana'), { id: '00000000-0000-4000-8000-999999999999', direction: 1 })).rejects.toMatchObject({ code: 'not_found', message: 'Vorschlag nicht gefunden' })
   })
 })
