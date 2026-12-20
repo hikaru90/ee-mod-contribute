@@ -119,7 +119,6 @@
     {/if}
     <Button
       type="submit"
-      size="sm"
       variant={status.enabled ? 'outline' : 'default'}
       disabled={busy}
       data-testid="share-toggle"
