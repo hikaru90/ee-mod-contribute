@@ -5,7 +5,7 @@
   import type { ContributionDto } from '../types'
   import { m } from '../ui/m'
   import { onMount } from 'svelte'
-  import { oneOf, rememberedValue } from 'eigen-sdk/official/ui'
+  import { oneOf, PillTabs, rememberedValue } from 'eigen-sdk/official/ui'
   import ContributeBoard from './contribute-board.svelte'
   import ContributeHubBoard from './contribute-hub-board.svelte'
 
@@ -49,22 +49,14 @@
   <ContributeBoard {proposals} {canManage} {sharing} {client} {onchanged} />
 {:else}
   <div class="flex flex-col gap-4">
-    <div class="flex gap-1" role="tablist" aria-label={m.contribute_views_label()}>
-      {#each VIEWS as v (v.id)}
-        <button
-          type="button"
-          role="tab"
-          aria-selected={view === v.id}
-          class="cursor-pointer rounded-md px-3 py-1.5 text-sm {view === v.id
-            ? 'bg-primary/[0.08] font-medium text-foreground'
-            : 'text-foreground/60 hover:text-foreground'}"
-          onclick={() => setView(v.id)}
-          data-testid="contribute-view-{v.id}"
-        >
-          {v.label()}
-        </button>
-      {/each}
-    </div>
+    <PillTabs
+      role="tablist"
+      label={m.contribute_views_label()}
+      tabs={VIEWS.map((v) => ({ id: v.id, label: v.label() }))}
+      current={view}
+      onselect={setView}
+      tabTestId={(id) => `contribute-view-${id}`}
+    />
     {#if view === 'company'}
       <ContributeBoard {proposals} {canManage} {sharing} {client} {onchanged} />
     {:else}

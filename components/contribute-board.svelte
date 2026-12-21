@@ -4,7 +4,7 @@
   import ThumbsDown from '@lucide/svelte/icons/thumbs-down'
   import ThumbsUp from '@lucide/svelte/icons/thumbs-up'
   import { onMount } from 'svelte'
-  import { appendVoiceTranscript, Badge, Button, ErrorNotice, oneOf, rememberedValue, VoiceDictation } from 'eigen-sdk/official/ui'
+  import { appendVoiceTranscript, Badge, Button, ErrorNotice, oneOf, PillTabs, rememberedValue, VoiceDictation } from 'eigen-sdk/official/ui'
   import type { ContributionDto, ContributionStatus } from '../types'
   import { CONTRIBUTION_STATUSES } from '../types'
   import { m } from '../ui/m'
@@ -171,23 +171,18 @@
 </script>
 
 <div class="flex flex-col gap-4" data-testid="contribute-board">
-  <div class="flex gap-1 border-b border-border" role="tablist" aria-label={m.wish_board_label()}>
-    {#each BOARD_TABS as t (t)}
-      <button
-        type="button"
-        role="tab"
-        aria-selected={tab === t}
-        class="-mb-px cursor-pointer border-b-2 px-3 py-2 text-sm {tab === t
-          ? 'border-primary font-medium text-foreground'
-          : 'border-transparent text-foreground/60 hover:text-foreground'}"
-        onclick={() => void openTab(t)}
-        data-testid="contribute-tab-{t}"
-      >
-        {TAB_LABEL[t]()}
-        {#if t !== 'shipped' || shipped !== null}<span class="text-muted-foreground">{counts[t]}</span>{/if}
-      </button>
-    {/each}
-  </div>
+  <PillTabs
+    role="tablist"
+    label={m.wish_board_label()}
+    tabs={BOARD_TABS.map((t) => ({
+      id: t,
+      label: TAB_LABEL[t](),
+      count: t !== 'shipped' || shipped !== null ? counts[t] : undefined,
+    }))}
+    current={tab}
+    onselect={(t) => void openTab(t)}
+    tabTestId={(t) => `contribute-tab-${t}`}
+  />
 
   {#if error}
     <ErrorNotice
