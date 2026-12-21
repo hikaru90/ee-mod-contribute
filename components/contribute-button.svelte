@@ -19,8 +19,10 @@
 </script>
 
 <Popover.Root bind:open>
+  <!-- The top bar's lit build (surface-rim, like Chat and the bell beside it, 36px like every control in the
+       bar) on the one accent fill: the same build as the accent Button, at the bar's height. -->
   <Popover.Trigger
-    class="flex h-9 shrink-0 cursor-pointer items-center gap-2 rounded-full bg-accent-wish px-2.5 text-sm font-medium text-accent-wish-foreground shadow-sm shadow-accent-wish/30 outline-none hover:bg-accent-wish/90 focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-offset-background focus-visible:ring-ring data-[state=open]:bg-primary data-[state=open]:text-primary-foreground sm:pr-3.5"
+    class="surface-rim relative flex size-9 shrink-0 cursor-pointer items-center justify-center gap-1.5 rounded-md bg-accent-wish text-sm font-medium text-accent-wish-foreground outline-none hover:bg-accent-wish/90 focus-visible:ring-2 focus-visible:ring-ring data-[state=open]:bg-primary data-[state=open]:text-primary-foreground sm:w-auto sm:pr-4 sm:pl-3"
     aria-label={m.wish_trigger_label()}
     data-testid="contribute-trigger"
   >
