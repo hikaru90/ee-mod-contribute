@@ -1,8 +1,7 @@
 <script lang="ts">
   import type { ContributeClient } from '../ui/client'
-  import LoaderCircle from '@lucide/svelte/icons/loader-circle'
   /* eslint-disable svelte/no-navigation-without-resolve -- boardHref is resolved by the caller (resolve('/contribute')) */
-  import { appendVoiceTranscript, enterSends, ErrorNotice, VoiceDictation } from 'eigen-sdk/official/ui'
+  import { appendVoiceTranscript, Button, enterSends, ErrorNotice, Spinner, VoiceDictation } from 'eigen-sdk/official/ui'
   import type { ContributionCheck, ContributionDto } from '../types'
   import { CONTRIBUTION_MAX_LENGTH } from '../types'
   import { m } from '../ui/m'
@@ -156,7 +155,7 @@
       <p class="mt-0.5 text-xs text-foreground/60">
         {m.wish_composer_hint()}
       </p>
-      <p class="mt-1 text-[13px] text-muted-foreground" data-testid="contribute-shared-note">
+      <p class="type-small mt-1 text-muted-foreground" data-testid="contribute-shared-note">
         {m.wish_composer_shared_note()}
       </p>
     </div>
@@ -172,16 +171,16 @@
           {votesLabel(duplicate.score)} · {STATUS_LABEL[duplicate.status]()}
         </p>
         <div class="mt-2.5 flex items-center gap-4">
-          <button
+          <Button
             type="button"
-            class="h-7 cursor-pointer rounded-full bg-primary px-3 text-xs text-primary-foreground disabled:opacity-50"
+            size="xs"
             disabled={working !== null}
             onclick={() => void voteInstead()}
           >
             {duplicate.myVote === 1 || duplicate.own
               ? m.wish_composer_already_voted()
               : m.wish_composer_vote_instead()}
-          </button>
+          </Button>
           <button
             type="button"
             class="cursor-pointer text-xs text-foreground/70 hover:text-foreground disabled:opacity-50"
@@ -235,20 +234,19 @@
           ontranscript={(t) => (text = appendVoiceTranscript(text, t))}
         />
         {#if !voiceActive}
-          <button
+          <Button
             type="button"
-            class="flex h-8 cursor-pointer items-center gap-1.5 rounded-md bg-primary px-3 text-xs font-medium text-primary-foreground disabled:cursor-not-allowed disabled:opacity-50"
             disabled={!sendable}
             onclick={() => void send()}
             data-testid="contribute-send"
           >
             {#if working === 'checking' || working === 'sharing'}
-              <LoaderCircle class="size-3.5 animate-spin" aria-hidden="true" />
+              <Spinner />
               {working === 'checking' ? m.wish_composer_checking() : m.wish_composer_sharing()}
             {:else}
               {m.wish_composer_send()}
             {/if}
-          </button>
+          </Button>
         {/if}
       </div>
     </div>

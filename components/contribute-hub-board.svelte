@@ -1,6 +1,6 @@
 <script lang="ts">
   import type { ContributeClient } from '../ui/client'
-  import { ErrorNotice } from 'eigen-sdk/official/ui'
+  import { ErrorNotice, Heading } from 'eigen-sdk/official/ui'
   import { groupHubProposals } from '../ui/hub-board'
   import type { HubProposalDto } from '../types'
   import { m } from '../ui/m'
@@ -53,7 +53,7 @@
   {:else}
     {#each groups as g, i (g.key)}
       {#if i === 0 || groups[i - 1]!.status !== g.status}
-        <h2 class="-mb-3 text-sm font-medium" data-testid="hub-status-{g.status}">{STATUS_LABEL[g.status]()}</h2>
+        <Heading level={3} as="h2" class="-mb-3" data-testid="hub-status-{g.status}">{STATUS_LABEL[g.status]()}</Heading>
       {/if}
       <section class="rounded-md border border-border" data-testid="hub-group">
         <header class="flex items-baseline justify-between gap-3 border-b border-border px-3 py-2">

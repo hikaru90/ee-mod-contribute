@@ -1,7 +1,7 @@
 <script lang="ts">
   import type { ShareStatusView } from '../share/service'
   import type { PageAgentReport as AgentReport } from 'eigen-sdk/official'
-  import { Button, enhance, ErrorNotice, resolve } from 'eigen-sdk/official/ui'
+  import { Badge, Button, enhance, Heading, ErrorNotice, resolve } from 'eigen-sdk/official/ui'
   import { m } from '../ui/m'
   import { NEVER_SHARED, SHARED_FIELDS } from '../ui/share-fields'
 
@@ -28,14 +28,13 @@
 <section class="space-y-4 rounded-lg border border-border p-4" data-testid="share-settings">
   <div class="flex items-start justify-between gap-3">
     <div>
-      <h3 class="text-sm font-medium">{m.contribute_share_heading()}</h3>
+      <Heading level={3}>{m.contribute_share_heading()}</Heading>
       <p class="mt-0.5 text-xs text-foreground/60">{m.contribute_share_intro()}</p>
     </div>
-    <span
-      class="shrink-0 rounded-full px-2 py-0.5 text-[13px] font-medium {status.enabled
-        ? 'bg-primary/10 text-primary'
-        : 'bg-foreground/[0.06] text-foreground/60'}"
-      data-testid="share-enabled">{status.enabled ? m.contribute_share_on() : m.contribute_share_off()}</span
+    <Badge
+      variant={status.enabled ? 'secondary' : 'muted'}
+      dot={status.enabled ? 'on' : 'off'}
+      data-testid="share-enabled">{status.enabled ? m.contribute_share_on() : m.contribute_share_off()}</Badge
     >
   </div>
 

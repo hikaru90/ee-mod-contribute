@@ -4,7 +4,7 @@
   import ThumbsDown from '@lucide/svelte/icons/thumbs-down'
   import ThumbsUp from '@lucide/svelte/icons/thumbs-up'
   import { onMount } from 'svelte'
-  import { appendVoiceTranscript, ErrorNotice, oneOf, rememberedValue, VoiceDictation } from 'eigen-sdk/official/ui'
+  import { appendVoiceTranscript, Badge, Button, ErrorNotice, oneOf, rememberedValue, VoiceDictation } from 'eigen-sdk/official/ui'
   import type { ContributionDto, ContributionStatus } from '../types'
   import { CONTRIBUTION_STATUSES } from '../types'
   import { m } from '../ui/m'
@@ -218,38 +218,34 @@
               {#if p.shippedAt}· {m.contribute_shipped_on({ date: dateFmt.format(new Date(p.shippedAt)) })}{/if}
             </p>
             <div class="mt-2 flex flex-wrap items-center gap-2" role="group" aria-label={m.contribute_vote_group()}>
-              <button
+              <Button
                 type="button"
-                class="inline-flex h-7 cursor-pointer items-center gap-1.5 rounded-full border px-2.5 text-xs font-medium disabled:cursor-default disabled:opacity-50 {p.myVote ===
-                1
-                  ? 'border-primary/40 bg-primary/10 text-primary'
-                  : 'border-border text-foreground/80 hover:bg-muted'}"
+                size="xs"
+                variant={p.myVote === 1 ? 'secondary' : 'outline'}
                 aria-label={m.contribute_want_this()}
                 aria-pressed={p.myVote === 1}
                 disabled={closed || busy === p.id}
                 onclick={() => vote(p, 1)}
               >
-                <ThumbsUp class="size-3.5" aria-hidden="true" />
+                <ThumbsUp aria-hidden="true" />
                 {m.contribute_want_this()}
-              </button>
+              </Button>
               <span class="text-xs text-muted-foreground tabular-nums"
                 ><span class="font-medium text-foreground" data-testid="contribute-score">{p.score}</span>
                 {Math.abs(p.score) === 1 ? m.contribute_vote_word_one() : m.contribute_vote_word_other()}</span
               >
-              <button
+              <Button
                 type="button"
-                class="inline-flex h-7 cursor-pointer items-center gap-1.5 rounded-full px-2 text-xs disabled:cursor-default disabled:opacity-50 {p.myVote ===
-                -1
-                  ? 'bg-muted font-medium text-foreground'
-                  : 'text-muted-foreground hover:bg-muted'}"
+                size="xs"
+                variant={p.myVote === -1 ? 'secondary' : 'ghost'}
                 aria-label={m.contribute_dont_need()}
                 aria-pressed={p.myVote === -1}
                 disabled={closed || busy === p.id}
                 onclick={() => vote(p, -1)}
               >
-                <ThumbsDown class="size-3.5" aria-hidden="true" />
+                <ThumbsDown aria-hidden="true" />
                 {m.contribute_dont_need()}
-              </button>
+              </Button>
             </div>
             {#if editingNote?.id === p.id}
               <div class="mt-2 flex flex-col gap-2">
@@ -304,14 +300,12 @@
                 class="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs"
                 data-testid="contribute-sharing"
               >
-                <span
-                  class="rounded-full px-2 py-0.5 text-[13px] {share.state === 'failed'
-                    ? 'bg-destructive/10 text-destructive'
-                    : 'bg-primary/[0.06] text-foreground/70'}"
+                <Badge
+                  variant={share.state === 'failed' ? 'destructive' : 'muted'}
                   data-testid="contribute-share-state"
                   >{SHARE_STATE_LABEL[share.state]()}{share.withdrawing
                     ? ` · ${m.contribute_share_withdrawing()}`
-                    : ''}</span
+                    : ''}</Badge
                 >
                 {#if share.error}
                   <span
@@ -346,7 +340,7 @@
                       {sent.isOnHub ? m.contribute_sent_on_hub() : m.contribute_sent_next()}
                     </p>
                     <pre
-                      class="mt-1 overflow-x-auto text-[13px] whitespace-pre-wrap [overflow-wrap:anywhere]"
+                      class="type-mono mt-1 overflow-x-auto whitespace-pre-wrap [overflow-wrap:anywhere]"
                       data-testid="contribute-sent-payload">{JSON.stringify(
                         sent.payload,
                         null,
