@@ -1,6 +1,6 @@
 {
   "id": "contribute",
-  "version": "1.5.1",
+  "version": "1.5.2",
   "coreApi": "^1.12.0",
   "mounts": [
     {
