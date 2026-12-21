@@ -4,6 +4,8 @@
   import type { HubProposalDto } from '../types'
   import type { ContributionDto } from '../types'
   import { m } from '../ui/m'
+  import { onMount } from 'svelte'
+  import { oneOf, rememberedValue } from 'eigen-sdk/official/ui'
   import ContributeBoard from './contribute-board.svelte'
   import ContributeHubBoard from './contribute-hub-board.svelte'
 
@@ -28,6 +30,15 @@
 
   type View = 'company' | 'hub'
   let view = $state<View>('company')
+  /** Company · hub comes back when I return (owner 2026-12-21). */
+  const rememberedView = rememberedValue('contribute-view', oneOf<View>(['company', 'hub']))
+  onMount(() => {
+    view = rememberedView.load() ?? view
+  })
+  function setView(next: View) {
+    view = next
+    rememberedView.save(next)
+  }
   const VIEWS: { id: View; label: () => string }[] = [
     { id: 'company', label: m.contribute_view_company },
     { id: 'hub', label: m.contribute_view_hub },
@@ -47,7 +58,7 @@
           class="cursor-pointer rounded-md px-3 py-1.5 text-sm {view === v.id
             ? 'bg-primary/[0.08] font-medium text-foreground'
             : 'text-foreground/60 hover:text-foreground'}"
-          onclick={() => (view = v.id)}
+          onclick={() => setView(v.id)}
           data-testid="contribute-view-{v.id}"
         >
           {v.label()}

@@ -1,5 +1,5 @@
 <script lang="ts">
-  import WandSparkles from '@lucide/svelte/icons/wand-sparkles'
+  import WishSparkles from './wish-sparkles.svelte'
   import { invalidate, Popover, resolve } from 'eigen-sdk/official/ui'
   import { m } from '../ui/m'
   import { CONTRIBUTE_DEPENDENCY } from '../ui/board'
@@ -24,7 +24,7 @@
     aria-label={m.wish_trigger_label()}
     data-testid="contribute-trigger"
   >
-    <WandSparkles class="size-4 shrink-0" aria-hidden="true" strokeWidth={1.75} />
+    <WishSparkles class="size-4 shrink-0" />
     <span class="hidden sm:inline">{m.wish_name()}</span>
   </Popover.Trigger>
   <Popover.Content align="end" side="bottom" sideOffset={6} class="w-[min(24rem,calc(100vw-1.5rem))] p-4">

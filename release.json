@@ -1,7 +1,14 @@
 {
   "id": "contribute",
-  "version": "1.3.2",
+  "version": "1.4.0",
   "coreApi": "^1.12.0",
-  "mounts": [{ "prefix": "/api/contribute", "kind": "api" }],
-  "ports": ["contribute.install-identity"]
+  "mounts": [
+    {
+      "prefix": "/api/contribute",
+      "kind": "api"
+    }
+  ],
+  "ports": [
+    "contribute.install-identity"
+  ]
 }

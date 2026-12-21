@@ -3,7 +3,8 @@
   import type { ContributeClient } from '../ui/client'
   import ThumbsDown from '@lucide/svelte/icons/thumbs-down'
   import ThumbsUp from '@lucide/svelte/icons/thumbs-up'
-  import { appendVoiceTranscript, ErrorNotice, VoiceDictation } from 'eigen-sdk/official/ui'
+  import { onMount } from 'svelte'
+  import { appendVoiceTranscript, ErrorNotice, oneOf, rememberedValue, VoiceDictation } from 'eigen-sdk/official/ui'
   import type { ContributionDto, ContributionStatus } from '../types'
   import { CONTRIBUTION_STATUSES } from '../types'
   import { m } from '../ui/m'
@@ -36,6 +37,12 @@
   let { proposals, canManage, sharing, client, onchanged }: Props = $props()
 
   let tab = $state<BoardTab>('requested')
+  /** The open tab comes back when I return (owner 2026-12-21). */
+  const rememberedTab = rememberedValue('contribute-board-tab', oneOf(BOARD_TABS))
+  onMount(() => {
+    const stored = rememberedTab.load()
+    if (stored && stored !== tab) void openTab(stored)
+  })
   /** The shipped proposals and their sharing, once the Shipped tab asked the server for them. */
   let shipped = $state<{ proposals: ContributionDto[]; sharing: Record<string, ShareItemView> | null } | null>(null)
   let shippedLoading = $state(false)
@@ -83,6 +90,7 @@
 
   async function openTab(t: BoardTab): Promise<void> {
     tab = t
+    rememberedTab.save(t)
     if (t !== 'shipped' || shipped !== null || shippedLoading) return
     shippedLoading = true
     error = null

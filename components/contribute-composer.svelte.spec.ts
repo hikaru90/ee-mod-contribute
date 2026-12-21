@@ -119,12 +119,12 @@ describe('contribute-composer.svelte', () => {
 describe('contribute-button.svelte', () => {
   afterEach(() => setLocale('en', { reload: false }))
 
-  it('is "Make a wish" with a magic wand (board bcd930e2, 3786cf54)', async () => {
+  it('is "Make a wish" with three sparkles (board bcd930e2, 3786cf54; owner 12-21)', async () => {
     render(ContributeButton)
     const trigger = page.getByTestId('contribute-trigger')
     await expect.element(trigger).toHaveAccessibleName('Make a wish: propose an improvement')
     await expect.element(trigger).toHaveTextContent('Make a wish')
-    expect(trigger.element().querySelector('svg.lucide-wand-sparkles')).not.toBeNull()
+    expect(trigger.element().querySelector('svg.wish-sparkles')).not.toBeNull()
     expect(trigger.element().querySelector('svg.lucide-lightbulb')).toBeNull()
   })
 
