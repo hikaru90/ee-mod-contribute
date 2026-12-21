@@ -1,4 +1,4 @@
-import { describe, expect, it, vi, type Mock } from 'vitest'
+import { beforeEach, describe, expect, it, type Mock, vi } from 'vitest'
 import { render } from 'vitest-browser-svelte'
 import { page } from 'vitest/browser'
 import type { HubProposalDto } from '../types'
@@ -44,6 +44,9 @@ const client = (list: Mock<(...args: any[]) => any> = vi.fn()) => ({ vote: vi.fn
 const base = { proposals: [local], canManage: true, sharing: null, client: client(), onchanged: vi.fn(async () => {}) }
 
 describe('contribute-views.svelte', () => {
+  // The board remembers its tab and view per browser (owner 2026-12-21): every test starts fresh.
+  beforeEach(() => localStorage.clear())
+
   it('without the hub (module off, or not an admin) there is only the company board', async () => {
     render(ContributeViews, { ...base, hub: null })
     await expect.element(page.getByTestId('contribute-board')).toBeInTheDocument()

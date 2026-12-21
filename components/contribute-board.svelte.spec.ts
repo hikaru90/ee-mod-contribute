@@ -1,5 +1,5 @@
 import type { SentView, ShareItemView } from '../share/service'
-import { afterEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { render } from 'vitest-browser-svelte'
 import { page } from 'vitest/browser'
 import type { ContributionDto } from '../types'
@@ -41,6 +41,9 @@ const shippedOne = dto({ id: 'd', title: 'Faster sign-in', status: 'shipped', sh
 const listShipped = () => vi.fn(async () => ({ proposals: [shippedOne], canManage: false, sharing: null, hub: null }))
 
 describe('contribute-board.svelte', () => {
+  // The board remembers its tab and view per browser (owner 2026-12-21): every test starts fresh.
+  beforeEach(() => localStorage.clear())
+
   it('shows the tabs with counts and the requested proposals first; Shipped loads only when its tab opens', async () => {
     const list = listShipped()
     render(ContributeBoard, { proposals, canManage: false, sharing: null, client: { vote: vi.fn(), update: vi.fn(), sentPayload: vi.fn(), dontShare: vi.fn(), list }, onchanged: vi.fn(async () => {}) })
