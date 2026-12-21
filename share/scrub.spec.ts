@@ -1,7 +1,7 @@
 import type { JudgeChat } from '../judge'
 import { describe, expect, it } from 'vitest'
 import { judged } from '../test-fixtures'
-import { buildScrubMessages, parseScrubOutput, SCRUB_MAX_ATTEMPTS, ScrubFailedError, scrubTitle } from './scrub'
+import { buildScrubMessages, parseScrubOutput, SCRUB_MAX_ATTEMPTS, SCRUB_SUMMARY_MAX, SCRUB_SUMMARY_TARGET, ScrubFailedError, scrubTitle } from './scrub'
 
 const TITLE = 'Ana sagt: der Upload in https://kindred.example/drive bricht bei großen Dateien ab, nervt total'
 
@@ -57,6 +57,35 @@ describe('contribute scrub', () => {
     expect(n).toBe(SCRUB_MAX_ATTEMPTS)
     expect(SCRUB_MAX_ATTEMPTS).toBe(3)
     expect(String((err as Error).message)).not.toContain('kindred')
+  })
+
+  it('a too long summary goes back to the model with its length, and the shorter answer is taken (a long wish can be sent)', async () => {
+    const calls: Parameters<JudgeChat>[0][] = []
+    const answers = [
+      judged({ summary: 'x'.repeat(812), language: 'en', removed: [] }),
+      judged({ summary: 'Dashboard: no layout shift on page change; smaller project fonts.', language: 'en', removed: [] }),
+    ]
+    const out = await scrubTitle(
+      async (input) => {
+        calls.push(input)
+        return answers.shift()
+      },
+      { userId: 'owner', title: 'a long wish '.repeat(200) },
+    )
+    expect(out.summary).toBe('Dashboard: no layout shift on page change; smaller project fonts.')
+    expect(calls).toHaveLength(2)
+    expect(calls[0].messages).toHaveLength(2)
+    const [, , answer, feedback] = calls[1].messages
+    expect(answer).toMatchObject({ role: 'assistant' })
+    expect(feedback.role).toBe('user')
+    expect(feedback.content).toContain('812 characters')
+    expect(feedback.content).toContain(`at most ${SCRUB_SUMMARY_MAX}`)
+  })
+
+  it('asks for a summary well under the hard limit, keeping every point of a long proposal', () => {
+    const [system] = buildScrubMessages(TITLE)
+    expect(SCRUB_SUMMARY_TARGET).toBeLessThan(SCRUB_SUMMARY_MAX)
+    expect(system.content).toContain(`under ${SCRUB_SUMMARY_TARGET} characters`)
   })
 
   it('does not retry a gateway error (no provider, no credits): it surfaces as is', async () => {
