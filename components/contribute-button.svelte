@@ -22,12 +22,12 @@
   <!-- The top bar's lit build (surface-rim, like Chat and the bell beside it, 36px like every control in the
        bar) on the one accent fill: the same build as the accent Button, at the bar's height. -->
   <Popover.Trigger
-    class="surface-rim relative flex size-9 shrink-0 cursor-pointer items-center justify-center gap-1.5 rounded-md bg-accent-wish text-sm font-medium text-accent-wish-foreground outline-none hover:bg-accent-wish/90 focus-visible:ring-2 focus-visible:ring-ring data-[state=open]:bg-primary data-[state=open]:text-primary-foreground sm:w-auto sm:pr-4 sm:pl-3"
+    class="surface-rim relative flex size-9 shrink-0 cursor-pointer items-center justify-center gap-1.5 rounded-md bg-accent-wish text-sm font-medium text-accent-wish-foreground outline-none hover:bg-accent-wish/90 focus-visible:ring-2 focus-visible:ring-ring data-[state=open]:bg-primary data-[state=open]:text-primary-foreground lg:w-auto lg:pr-4 lg:pl-3"
     aria-label={m.wish_trigger_label()}
     data-testid="contribute-trigger"
   >
     <WishSparkles class="size-4 shrink-0" />
-    <span class="hidden sm:inline">{m.wish_name()}</span>
+    <span class="hidden lg:inline">{m.wish_name()}</span>
   </Popover.Trigger>
   <Popover.Content align="end" side="bottom" sideOffset={6} class="w-[min(24rem,calc(100vw-1.5rem))] p-4">
     <ContributeComposer
