@@ -1,7 +1,7 @@
 <script lang="ts">
   import type { ShareStatusView } from '../share/service'
   import type { PageAgentReport as AgentReport } from 'eigen-sdk/official'
-  import { Badge, Button, enhance, Heading, ErrorNotice, resolve } from 'eigen-sdk/official/ui'
+  import { Checkbox, Badge, Button, enhance, Heading, ErrorNotice, resolve } from 'eigen-sdk/official/ui'
   import { m } from '../ui/m'
   import { NEVER_SHARED, SHARED_FIELDS } from '../ui/share-fields'
 
@@ -107,8 +107,7 @@
     <input type="hidden" name="enabled" value={status.enabled ? 'off' : 'on'} />
     {#if status.enabled}
       <label class="flex items-center gap-2 text-xs">
-        <input
-          type="checkbox"
+        <Checkbox
           name="withdraw"
           bind:checked={withdraw}
           data-testid="share-withdraw"

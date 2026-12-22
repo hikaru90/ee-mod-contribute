@@ -1,7 +1,7 @@
 <script lang="ts">
   import type { ContributeClient } from '../ui/client'
   /* eslint-disable svelte/no-navigation-without-resolve -- boardHref is resolved by the caller (resolve('/contribute')) */
-  import { appendVoiceTranscript, Button, enterSends, ErrorNotice, Spinner, VoiceDictation } from 'eigen-sdk/official/ui'
+  import { Textarea, appendVoiceTranscript, Button, enterSends, ErrorNotice, Spinner, VoiceDictation } from 'eigen-sdk/official/ui'
   import type { ContributionCheck, ContributionDto } from '../types'
   import { CONTRIBUTION_MAX_LENGTH } from '../types'
   import { m } from '../ui/m'
@@ -194,16 +194,18 @@
     {/if}
 
     <label class="sr-only" for="contribute-text">{m.wish_composer_input_label()}</label>
-    <textarea
+    <Textarea
+      dictation={false}
       id="contribute-text"
       bind:value={text}
       onkeydown={onKeydown}
-      rows="4"
+      rows={4}
       placeholder={m.wish_composer_placeholder()}
       aria-invalid={tooLong}
       disabled={working !== null}
-      class="min-h-24 w-full resize-y rounded-md border border-input bg-transparent px-2.5 py-2 text-sm outline-none placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-1 -ring disabled:opacity-60 aria-invalid:border-destructive"
-      data-testid="contribute-input"></textarea>
+      class="max-h-60 min-h-24"
+      data-testid="contribute-input"
+    />
 
     {#if tooLong}
       <p class="text-xs text-destructive">

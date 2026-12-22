@@ -4,7 +4,7 @@
   import ThumbsDown from '@lucide/svelte/icons/thumbs-down'
   import ThumbsUp from '@lucide/svelte/icons/thumbs-up'
   import { onMount } from 'svelte'
-  import { appendVoiceTranscript, Badge, Button, ErrorNotice, oneOf, PillTabs, rememberedValue, VoiceDictation } from 'eigen-sdk/official/ui'
+  import { NativeSelect, Textarea, appendVoiceTranscript, Badge, Button, ErrorNotice, oneOf, PillTabs, rememberedValue, VoiceDictation } from 'eigen-sdk/official/ui'
   import type { ContributionDto, ContributionStatus } from '../types'
   import { CONTRIBUTION_STATUSES } from '../types'
   import { m } from '../ui/m'
@@ -245,12 +245,13 @@
             {#if editingNote?.id === p.id}
               <div class="mt-2 flex flex-col gap-2">
                 <label class="sr-only" for="note-{p.id}">{m.contribute_note_label()}</label>
-                <textarea
+                <Textarea
                   id="note-{p.id}"
-                  rows="2"
-                  maxlength="1000"
-                  class="w-full rounded-md border border-input bg-transparent px-2 py-1.5 text-xs outline-none focus-visible:border-ring"
-                  bind:value={editingNote.text}></textarea>
+                  rows={2}
+                  maxlength={1000}
+                  dictation={false}
+                  bind:value={editingNote.text}
+                />
                 <div class="flex items-center gap-3">
                   {#if !noteVoiceActive}
                     <button
@@ -362,9 +363,8 @@
           {#if canManage}
             <div class="shrink-0">
               <label class="sr-only" for="status-{p.id}">{m.contribute_status_label()}</label>
-              <select
+              <NativeSelect
                 id="status-{p.id}"
-                class="h-8 rounded-md border border-input bg-background px-2 text-xs"
                 value={p.status}
                 disabled={busy === p.id}
                 onchange={(e) =>
@@ -372,7 +372,7 @@
               >
                 {#each CONTRIBUTION_STATUSES as s (s)}<option value={s}>{STATUS_LABEL[s]()}</option
                   >{/each}
-              </select>
+              </NativeSelect>
               {#if version}
                 <p class="mt-1 text-right text-xs text-muted-foreground" data-testid="contribute-shipped-in">
                   {m.contribute_shipped_in({ version })}
